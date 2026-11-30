@@ -21,7 +21,7 @@ Install a userscript manager (for example Tampermonkey or Violentmonkey), then i
 
 ## The plan
 
-Build 2.1 is the Test 1 fix: the hybrid shell chrome from Build 2 is reverted (plain fullscreen WebView, the script's own UI only), and the script-timing bug is fixed — the wrapper presets the script's Safari workaround off before injecting, so its "Failed to run Lockhart" overlay never fires. Build 2 was the hybrid shell chrome plus the injection fix, so the script now actually runs on the localized /play URLs (Build 1's URL check never matched them). Build 1 was the playable baseline.
+Build 3 is the combined overlay + haptics build: the script is now injected at true document-start (the wrapper intercepts the main document and inlines the script after `<head>`, so its patches land before the Xbox app boots — the Test 1 redo showed late injection never comes alive), the green-L icon is fixed for the adaptive safe zone, the touch controls get the Lockhart full-pad layout with a per-game editor in the pause menu, and the full haptics plan (on by default, strength slider). Build 2.1 was the Test 1 fix: the hybrid shell chrome from Build 2 is reverted (plain fullscreen WebView, the script's own UI only), and the script-timing bug is fixed — the wrapper presets the script's Safari workaround off before injecting, so its "Failed to run Lockhart" overlay never fires. Build 2 was the hybrid shell chrome plus the injection fix, so the script now actually runs on the localized /play URLs (Build 1's URL check never matched them). Build 1 was the playable baseline.
 
 ### UI vision (deferred to last)
 
@@ -41,7 +41,7 @@ Hybrid: the script is bundled in the APK, plus an in-app update from this fork.
 
 ## Status
 
-Build 2.1 is the Test 1 fix (shell reverted, script timing fixed, new green-L icon). Next is the overlay restyle and editor, then haptics, then the script updater and polish — with the custom UI shell coming last. Device re-testing of 2.1 happens before the overlay work.
+Build 3 is the combined overlay + haptics build (document-start injection, icon safe-zone fix, Lockhart full-pad layout + per-game editor, full haptics plan). Next is the script updater and polish — with the custom UI shell coming last. Device testing of Build 3 (Test 2) happens before the updater work.
 
 ## ⚠️ UPDATE Nov 06
 

@@ -268,11 +268,12 @@ export class GlobalSettingsStorage extends BaseSettingsStorage<GlobalPref> {
         [GlobalPref.TOUCH_CONTROLLER_STYLE_STANDARD]: {
             requiredVariants: 'full',
             label: t('tc-standard-layout-style'),
-            default: TouchControllerStyleStandard.DEFAULT,
+            default: TouchControllerStyleStandard.LOCKHART,
             options: {
                 [TouchControllerStyleStandard.DEFAULT]: t('default'),
                 [TouchControllerStyleStandard.WHITE]: t('tc-all-white'),
                 [TouchControllerStyleStandard.MUTED]: t('tc-muted-colors'),
+                [TouchControllerStyleStandard.LOCKHART]: 'Lockhart',
             },
             unsupported: !STATES.userAgent.capabilities.touch,
         },
@@ -283,6 +284,27 @@ export class GlobalSettingsStorage extends BaseSettingsStorage<GlobalPref> {
             options: {
                 [TouchControllerStyleCustom.DEFAULT]: t('default'),
                 [TouchControllerStyleCustom.MUTED]: t('tc-muted-colors'),
+            },
+            unsupported: !STATES.userAgent.capabilities.touch,
+        },
+
+        [GlobalPref.HAPTICS_ENABLED]: {
+            requiredVariants: 'full',
+            label: t('haptics'),
+            default: true,
+            unsupported: !STATES.userAgent.capabilities.touch,
+        },
+
+        [GlobalPref.HAPTICS_STRENGTH]: {
+            requiredVariants: 'full',
+            label: t('haptics-strength'),
+            default: 70,
+            min: 0,
+            max: 100,
+            params: {
+                steps: 5,
+                suffix: '%',
+                exactTicks: 20,
             },
             unsupported: !STATES.userAgent.capabilities.touch,
         },

@@ -2,7 +2,7 @@ name: Android CI
 
 on:
   push:
-    branches: ["main", "build1", "build2", "fix/script-timing"]
+    branches: ["main", "build1", "build2", "fix/script-timing", "build3"]
   pull_request:
     branches: ["main"]
 
@@ -21,15 +21,18 @@ jobs:
       - name: Install script dependencies
         run: bun install
 
+      - name: Unit tests (editor core + haptics engine)
+        run: bun test
+
       # First build on a fresh checkout populates the gitignored patch
       # .js files (upstream build.ts fires them off un-awaited, so the
       # first Bun.build fails to resolve them); the second build is
       # the real one. A genuine source error fails both runs.
       - name: Build script
         run: |
-          bun build.ts --version 0.1.0-build2.1 --variant full --meta || true
-          bun build.ts --version 0.1.0-build2.1 --variant full --pretty --meta
-          bun build.ts --version 0.1.0-build2.1 --variant full --meta
+          bun build.ts --version 0.1.0-build3 --variant full --meta || true
+          bun build.ts --version 0.1.0-build3 --variant full --pretty --meta
+          bun build.ts --version 0.1.0-build3 --variant full --meta
 
       - name: Dist is up to date
         run: git diff --exit-code dist/

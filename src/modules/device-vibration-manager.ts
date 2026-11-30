@@ -1,6 +1,7 @@
 import { AppInterface, STATES } from "@utils/global";
 import { StreamSettings } from "@/utils/stream-settings";
 import { BxEventBus } from "@/utils/bx-event-bus";
+import { HapticsEngine } from "@modules/haptics-engine";
 
 const VIBRATION_DATA_MAP = {
     gamepadIndex: 8,
@@ -63,13 +64,22 @@ export class DeviceVibrationManager {
     }
 
     private playVibration(data: Required<VibrationData>) {
-        const vibrationIntensity = StreamSettings.settings.deviceVibrationIntensity;
-        if (AppInterface) {
-            AppInterface.vibrate(JSON.stringify(data), vibrationIntensity);
+        const engine = HapticsEngine.getInstance();
+        // Game rumble never stacks with button haptics: a button
+        // press interrupts rumble for 40ms (HAPTICS_PLAN.md).
+        if (!engine.shouldPlayRumble()) {
             return;
         }
 
-        const realIntensity = Math.min(100, data.leftMotorPercent + data.rightMotorPercent / 2) * vibrationIntensity;
+        const vibrationIntensity = StreamSettings.settings.deviceVibrationIntensity;
+        // Rumble is capped at 60% of the haptics strength slider.
+        const cappedIntensity = vibrationIntensity * engine.rumbleCapFactor();
+        if (AppInterface) {
+            AppInterface.vibrate(JSON.stringify(data), cappedIntensity);
+            return;
+        }
+
+        const realIntensity = Math.min(100, data.leftMotorPercent + data.rightMotorPercent / 2) * cappedIntensity;
         if (realIntensity === 0 || realIntensity === 100) {
             // Stop vibration
             window.navigator.vibrate(realIntensity ? data.durationMs : 0);

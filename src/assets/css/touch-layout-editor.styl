@@ -1,0 +1,134 @@
+// Touch-layout editor dialog (Lockhart Build 3).
+.bx-touch-editor-dialog {
+    width: min(92vw, 1100px);
+    max-height: 92vh;
+    overflow-y: auto;
+
+    .bx-touch-editor-note {
+        color: #aaa;
+        font-size: 13px;
+        margin: 0 0 12px;
+    }
+
+    .bx-touch-editor-together {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 12px;
+        font-size: 14px;
+        cursor: pointer;
+
+        input {
+            width: 18px;
+            height: 18px;
+            accent-color: #107c10;
+        }
+    }
+
+    .bx-touch-editor-zones {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+    }
+
+    .bx-touch-editor-zone {
+        flex: 1;
+        min-height: 220px;
+        padding: 10px;
+        border: 1px dashed #3a3a3a;
+        border-radius: 8px;
+        background: #141414;
+    }
+
+    .bx-touch-editor-zone-title {
+        font-size: 13px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: #107c10;
+        margin-bottom: 10px;
+    }
+
+    .bx-touch-editor-chip {
+        background: #1e1e1e;
+        border: 1px solid #333;
+        border-radius: 8px;
+        padding: 8px 10px;
+        margin-bottom: 8px;
+
+        &.bx-touch-editor-chip-disabled {
+            opacity: 0.45;
+        }
+    }
+
+    .bx-touch-editor-chip-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        cursor: grab;
+        touch-action: none;
+        user-select: none;
+        margin-bottom: 6px;
+
+        &:active {
+            cursor: grabbing;
+        }
+
+        input {
+            width: 18px;
+            height: 18px;
+            accent-color: #107c10;
+            cursor: pointer;
+        }
+    }
+
+    .bx-touch-editor-chip-label {
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    .bx-touch-editor-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 4px;
+
+        label {
+            width: 52px;
+            font-size: 12px;
+            color: #aaa;
+        }
+
+        input[type='range'] {
+            flex: 1;
+            accent-color: #107c10;
+        }
+    }
+
+    .bx-touch-editor-value {
+        width: 42px;
+        text-align: right;
+        font-size: 12px;
+        color: #ddd;
+    }
+
+    .bx-dialog-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        margin-top: 16px;
+    }
+}
+
+.bx-touch-editor-ghost {
+    position: fixed;
+    z-index: 9999;
+    pointer-events: none;
+    background: #107c10;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 6px;
+    opacity: 0.9;
+}

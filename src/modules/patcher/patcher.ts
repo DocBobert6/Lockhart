@@ -1251,7 +1251,6 @@ ${subsVar} = subs;
 
     /**
      * Modify "metadataToSend" value, prevent dropping resolution when Decode Time is high
-     * https://github.com/redphx/better-xcloud/issues/791
      */
     patchStreamMetadata(str: string) {
         let index = str.indexOf('}onVideoFrame(');

@@ -1,76 +1,87 @@
-<div align="center">
-    <img src="https://raw.githubusercontent.com/redphx/better-xcloud/refs/heads/typescript/resources/logos/better-xcloud.png" width="256"/>  
-    <h1>Better xCloud</h1>
-    <!-- Latest Version Badge -->
-    <a href="https://github.com/redphx/better-xcloud/releases"><img src="https://img.shields.io/github/v/release/redphx/better-xcloud?label=latest" alt="Latest version" /></a>
-    <!-- Total Downloads Badge -->
-    <a href="https://github.com/redphx/better-xcloud/releases"><img src="https://img.shields.io/github/downloads/redphx/better-xcloud/total?color=%23e15f2c" alt="Total downloads" /></a>
-    <!-- Total Stars Badge -->
-    <a href="https://github.com/redphx/better-xcloud/stargazers"><img src="https://img.shields.io/github/stars/redphx/better-xcloud?color=%23cca400" alt="Total stars" /></a>
-</div>
+# Lockhart
 
-### Improve Xbox Cloud Gaming (xCloud) experience on [xbox.com/play](https://www.xbox.com/play). It also allows you to use Remote Play on the xCloud website.  
+Improve Xbox Cloud Gaming (xCloud) experience on [xbox.com/play](https://www.xbox.com/play). It also allows you to use Remote Play on the xCloud website.
 
-> [!WARNING]
-> I only provide Better xCloud on the official repos. Don't download it from anywhere else  
-> Fake websites:
->   - betterxcloud.com
->   - betterxcloud.net
+Lockhart is an Android app and a userscript. The Android app wraps xbox.com/play in a WebView and injects the Lockhart script, with custom touch controls, stream settings, and game-bar tools. The app's own chrome is a hybrid shell around the WebView — Lockhart's look on the outside, Microsoft's library on the inside.
 
-> [!IMPORTANT]  
-> I only accept pull requests for:
-> - Custom touch controls
-> - Bug fixes
-> AI Slop PRs will be ignored
-
-**Supported platforms:**  
-- Windows
-- macOS
-- Linux, SteamOS (including Steam Deck)
-- Android, Android TV (including Meta Quest VR Headsets): [redphx/better-xcloud-android](https://github.com/redphx/better-xcloud-android)
-- iOS, iPadOS
-
-This script makes me spend more time with xCloud, and I hope the same thing happens to you.  
-If you like this project please give it a 🌟. Thank you 🙏.
+**Supported platforms:**
+- Android, Android TV (including Meta Quest VR headsets): the Lockhart Android app in `android/` in this repo
+- Windows, macOS, Linux, SteamOS (including Steam Deck): the userscript in `dist/`
+- iOS, iPadOS: the userscript
 
 ## How to install
-Visit the [home page](https://better-xcloud.github.io) to know how to install Better xCloud on your device.
 
-## Full documentations
-- For the full details please visit: [**better-xcloud.github.io**](https://better-xcloud.github.io)  
-- [Demo video](https://youtu.be/hyp69Jrb2sQ)
+### Android app
+
+Download the latest APK from [Releases](https://github.com/DocBobert6/Lockhart/releases) and install it. Requires Android 8.0 or later. Sign in with your Microsoft account and play — games stream from Microsoft's servers, so you need Game Pass, an owned game, or cloud playtime as applicable.
+
+### Userscript (browser)
+
+Install a userscript manager (for example Tampermonkey or Violentmonkey), then install `dist/lockhart.user.js` from [Releases](https://github.com/DocBobert6/Lockhart/releases).
+
+## The plan
+
+Build 1 is the playable baseline: the script rebranded to Lockhart, and the Android WebView wrapper with the script bundled and injected.
+
+### UI vision
+
+Series X|S base, Xbox 360 Guide, Original Xbox green — applied to Lockhart's chrome only. The library inside the WebView stays Microsoft's as-is.
+
+### Touch controls (Build 3)
+
+Full-pad default, using the script's touch controls restyled and editable. All controls movable and resizable, with a default layout plus per-game overrides in the pause menu.
+
+### Haptics (Build 4)
+
+On by default, with a touch-tuned haptics plan and a strength slider.
+
+### Script updates (Build 5)
+
+Hybrid: the script is bundled in the APK, plus an in-app update from this fork.
+
+## Status
+
+Build 1 is the playable baseline. Builds 2–5 follow in order: hybrid shell chrome (Build 2), overlay restyle and editor (Build 3), haptics (Build 4), script updater and polish (Build 5). Device testing happens after Build 2 and after Build 4.
 
 ## ⚠️ UPDATE Nov 06
 
-Better xCloud currently only works on the `xbox.com/play` website. If it redirects you to `play.xbox.com`, you can opt-out by:  
+Lockhart currently only works on the `xbox.com/play` website. If it redirects you to `play.xbox.com`, you can opt-out by:
 
 1. Log in to the `play.xbox.com` website
 2. Press on the profile image at top-right, select `Exit preview`
 3. Fill the dialog or press `Cancel` if you want
 4. You will be redirected to `xbox.com/play`
-5. If you're using Better xCloud Android app, make sure to force close it and open again (clear app cache if needed)
+5. If you're using the Lockhart Android app, make sure to force close it and open again (clear app cache if needed)
 
-<img height="400" alt="image" src="https://github.com/user-attachments/assets/1b66be2f-3ece-46f4-85b7-e0721e03a383" />
+Work on the newer version for the new website is in progress.
 
-I'm working on the newer version of Better xCloud for the new website.
+## Building the script
 
-⚠️ Please DO NOT report **Better xCloud**'s bugs on [/r/xcloud subreddit](https://reddit.com/r/xcloud/). Report bugs in [Issues](https://github.com/redphx/better-xcloud/issues) or [Telegram channel](https://t.me/betterxcloud) instead.
+Requires [Bun](https://bun.sh):
 
-## Donation
-If you think this project is useful and want to support future developments, please consider making a donate via [my Ko-fi page](https://ko-fi.com/redphx).  
-Or you can give this project a star, that's also helpful.  
-Thank you.  
+```sh
+bun install
+bun build.ts --version 0.1.0-build1 --variant full --pretty --meta
+```
 
-## Translation  
-Help translating **Better xCloud** to another languagues using [Crowdin](https://crowdin.com/project/better-xcloud).  
-Use [this post](https://github.com/redphx/better-xcloud/discussions/131) for discussion. 
+The built script lands in `dist/lockhart.user.js`.
 
-## Acknowledgements  
-- The mouse controlling feature is heavily inspired by the "Mouse spinning" feature in [Yuzu emulator](https://github.com/yuzu-emu/yuzu-mainline)
-- [n-thumann/xbox-cloud-server-selector](https://github.com/n-thumann/xbox-cloud-server-selector) for the idea of IPv6 feature
-- Icons by [Phosphor Icons](https://phosphoricons.com)
-- [PromptFont](https://shinmera.com/promptfont) by Yukari "Shinmera" Hafner
+## Building the Android app
 
-## Disclaimers  
-- Use it at your own risk.
-- This project is not affiliated with Xbox in any way. All Xbox logos/icons/trademarks are copyright of their respective owners.
+See `android/README.md`. Requires JDK 21 and Gradle 8.13 (CI uses `gradle/actions/setup-gradle`); the debug APK is built by the Android CI workflow.
+
+## Issues
+
+Report bugs in [Issues](https://github.com/DocBobert6/Lockhart/issues).
+
+## Credits
+
+Lockhart is based on redphx/better-xcloud (MIT). Thank you to redphx and contributors. Upstream: https://github.com/redphx/better-xcloud
+
+## Disclaimers
+
+Lockhart is unofficial and is NOT affiliated with, endorsed by, or connected to Microsoft, Xbox, Xbox Cloud Gaming, redphx, or Better xCloud, or anyone else. Xbox, Xbox Cloud Gaming, Game Pass and related marks are trademarks of Microsoft / their owners. Use at your own risk.
+
+## License
+
+MIT — see [LICENSE](LICENSE).

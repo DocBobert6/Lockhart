@@ -1,5 +1,5 @@
 // Credit: https://phosphoricons.com
-import iconBetterXcloud from "@assets/svg/better-xcloud.svg" with { type: "text" };
+import iconLockhart from "@assets/svg/lockhart.svg" with { type: "text" };
 import iconTrueAchievements from "@assets/svg/true-achievements.svg" with { type: "text" };
 import iconClose from "@assets/svg/close.svg" with { type: "text" };
 import iconController from "@assets/svg/controller.svg" with { type: "text" };
@@ -43,7 +43,7 @@ import iconUpload from "@assets/svg/upload.svg" with { type: "text" };
 
 
 export const BxIcon = {
-    BETTER_XCLOUD: iconBetterXcloud,
+    LOCKHART: iconLockhart,
     TRUE_ACHIEVEMENTS: iconTrueAchievements,
     STREAM_SETTINGS: iconStreamSettings,
     STREAM_STATS: iconStreamStats,

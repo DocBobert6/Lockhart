@@ -18,7 +18,7 @@ body:
       options:
         - label: I will only use English in my report.
           required: true
-        - label: I have used the search function for [**open and closed issues**](https://github.com/redphx/better-xcloud/issues?q=is%3Aissue) to see if someone else has already submitted the same bug report.
+        - label: I have used the search function for [**open and closed issues**](https://github.com/DocBobert6/Lockhart/issues?q=is%3Aissue) to see if someone else has already submitted the same bug report.
           required: true
         - label: I will describe the problem with as much detail as possible.
           required: true
@@ -36,7 +36,7 @@ body:
   - type: dropdown
     id: question_02
     attributes:
-      label: "The bug doesn't happen when you disable Better xCloud script"
+      label: "The bug doesn't happen when you disable Lockhart script"
       options:
         - "No"
         - "Yes"
@@ -46,7 +46,7 @@ body:
   - type: dropdown
     id: question_03
     attributes:
-      label: "Previous Better xCloud versions didn't have this bug (name which one)"
+      label: "Previous Lockhart versions didn't have this bug (name which one)"
       options:
         - "No"
         - "Yes"
@@ -98,8 +98,8 @@ body:
   - type: input
     id: extension_version
     attributes:
-      label: "Better xCloud Version"
-      description: "What is the version of Better xCloud?"
+      label: "Lockhart Version"
+      description: "What is the version of Lockhart?"
       placeholder: "e.g., 3.5.0"
     validations:
       required: true

@@ -15,7 +15,7 @@ import { VirtualControllerShortcut } from "@/modules/shortcuts/virtual-controlle
 export class ShortcutHandler {
     static runAction(action: ShortcutAction) {
         switch (action) {
-            case ShortcutAction.BETTER_XCLOUD_SETTINGS_SHOW:
+            case ShortcutAction.LOCKHART_SETTINGS_SHOW:
                 SettingsDialog.getInstance().show();
                 break;
 

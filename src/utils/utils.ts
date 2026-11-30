@@ -17,7 +17,7 @@ export function checkForUpdate() {
     }
 
     // Always check for new version
-    fetch('https://api.github.com/repos/redphx/better-xcloud/releases/latest')
+    fetch('https://api.github.com/repos/DocBobert6/Lockhart/releases/latest')
         .then(response => response.json())
         .then(json => {
             // Store the latest version
@@ -144,7 +144,7 @@ export function clearAllData() {
         }
 
         // Delete key
-        if (key.startsWith('BetterXcloud') || key.startsWith('better_xcloud')) {
+        if (key.startsWith('Lockhart')) {
             localStorage.removeItem(key);
         }
     }

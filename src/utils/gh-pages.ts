@@ -6,7 +6,7 @@ import { BxEventBus } from "./bx-event-bus";
 
 export class GhPagesUtils {
     static fetchLatestCommit() {
-        const url = 'https://api.github.com/repos/redphx/better-xcloud/branches/gh-pages';
+        const url = 'https://api.github.com/repos/DocBobert6/Lockhart/branches/gh-pages';
 
         NATIVE_FETCH(url, {
             method: 'GET',
@@ -28,7 +28,7 @@ export class GhPagesUtils {
             alert('`path` must not starts with "/"');
         }
 
-        const prefix = 'https://raw.githubusercontent.com/redphx/better-xcloud';
+        const prefix = 'https://raw.githubusercontent.com/DocBobert6/Lockhart';
         const latestCommitHash = window.localStorage.getItem(StorageKey.GH_PAGES_COMMIT_HASH);
         if (latestCommitHash) {
             return `${prefix}/${latestCommitHash}/${path}`;

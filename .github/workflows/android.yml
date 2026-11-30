@@ -1,0 +1,99 @@
+name: Android CI
+
+on:
+  push:
+    branches: ["main", "build1"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  script:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up Bun 1.4.4
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.4"
+
+      - name: Install script dependencies
+        run: bun install
+
+      # First build on a fresh checkout populates the gitignored patch
+      # .js files (upstream build.ts fires them off un-awaited, so the
+      # first Bun.build fails to resolve them); the second build is
+      # the real one. A genuine source error fails both runs.
+      - name: Build script
+        run: |
+          bun build.ts --version 0.1.0-build1 --variant full --meta || true
+          bun build.ts --version 0.1.0-build1 --variant full --pretty --meta
+          bun build.ts --version 0.1.0-build1 --variant full --meta
+
+      - name: Dist is up to date
+        run: git diff --exit-code dist/
+
+      # The built script still contains upstream strings internally
+      # (translation keys, the PromptFont URL) — expected for Build 1.
+      # Branding is checked where the user sees it: the README (only
+      # the Credits and Disclaimers sections may name the upstream
+      # project) and the app's own strings and code.
+      - name: Branding check (README and app strings)
+        run: |
+          test "$(grep -o 'Better xCloud' README.md | wc -l)" = "1"
+          test "$(grep -o 'better-xcloud' README.md | wc -l)" = "2"
+          ! grep -rq 'Better xCloud\|better-xcloud\|betterxcloud' android/app/src/main/res/ android/app/src/main/java/
+
+      - name: Android asset matches dist
+        run: cmp dist/lockhart.user.js android/app/src/main/assets/lockhart.user.js
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+
+      # No wrapper jar is staged in this project, so CI uses the
+      # `gradle` command installed by setup-gradle, not ./gradlew.
+      - name: Assemble debug APK
+        working-directory: android
+        run: gradle assembleDebug --stacktrace
+
+      - name: Unit tests (Robolectric startup + script tests)
+        working-directory: android
+        run: gradle testDebugUnitTest --stacktrace
+
+      - name: Manifest components resolve in the dex
+        working-directory: android
+        run: python3 tools/check_manifest_dex.py app/src/main/AndroidManifest.xml app/build/outputs/apk/debug/app-debug.apk app.lockhart
+
+      - name: Dex register guard (no method over 255 registers)
+        working-directory: android
+        run: python3 tools/dex_guard.py app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: lockhart-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Upload test reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lockhart-test-reports
+          path: |
+            android/app/build/test-results/testDebugUnitTest/
+            android/app/build/reports/tests/testDebugUnitTest/

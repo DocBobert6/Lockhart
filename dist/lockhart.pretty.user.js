@@ -1,17 +1,17 @@
 // ==UserScript==
-// @name         Better xCloud
-// @namespace    https://github.com/redphx
-// @version      6.7.14-beta
+// @name         Lockhart
+// @namespace    https://github.com/DocBobert6
+// @version      0.1.0-build1
 // @description  Improve Xbox Cloud Gaming (xCloud) experience
-// @author       redphx
+// @author       DocBobert6
 // @license      MIT
 // @match        https://www.xbox.com/*/play*
 // @match        https://www.xbox.com/*/auth/msa?*loggedIn*
 // @exclude      https://www.xbox.com/*/xbox-game-pass/play-day-one
 // @run-at       document-start
 // @grant        none
-// @updateURL    https://raw.githubusercontent.com/redphx/better-xcloud/typescript/dist/better-xcloud.meta.js
-// @downloadURL  https://github.com/redphx/better-xcloud/releases/latest/download/better-xcloud.user.js
+// @updateURL    https://raw.githubusercontent.com/DocBobert6/Lockhart/typescript/dist/lockhart.meta.js
+// @downloadURL  https://github.com/DocBobert6/Lockhart/releases/latest/download/lockhart.user.js
 // ==/UserScript==
 "use strict";
 class BxLogger {
@@ -134,7 +134,7 @@ if (!!window.chrome || window.navigator.userAgent.includes("Chrome")) {
  if (match) CHROMIUM_VERSION = match[1];
 }
 class UserAgent {
- static STORAGE_KEY = "BetterXcloud.UserAgent";
+ static STORAGE_KEY = "Lockhart.UserAgent";
  static #config;
  static #isMobile = null;
  static #isSafari = null;
@@ -195,7 +195,7 @@ class UserAgent {
   });
  }
 }
-var SCRIPT_VERSION = "6.7.14-beta", SCRIPT_VARIANT = "full", AppInterface = window.AppInterface;
+var SCRIPT_VERSION = "0.1.0-build1", SCRIPT_VARIANT = "full", AppInterface = window.AppInterface;
 UserAgent.init();
 var userAgent = window.navigator.userAgent.toLowerCase(), isTv = userAgent.includes("smart-tv") || userAgent.includes("smarttv") || /\baft.*\b/.test(userAgent), isVr = window.navigator.userAgent.includes("VR") && window.navigator.userAgent.includes("OculusBrowser"), browserHasTouchSupport = "ontouchstart" in window || navigator.maxTouchPoints > 0, userAgentHasTouchSupport = !isTv && !isVr && browserHasTouchSupport, STATES = {
  supportedRegion: !0,
@@ -332,26 +332,26 @@ class BxEventBus {
 window.BxEventBus = BxEventBus;
 class GhPagesUtils {
  static fetchLatestCommit() {
-  NATIVE_FETCH("https://api.github.com/repos/redphx/better-xcloud/branches/gh-pages", {
+  NATIVE_FETCH("https://api.github.com/repos/DocBobert6/Lockhart/branches/gh-pages", {
    method: "GET",
    headers: {
     Accept: "application/vnd.github.v3+json"
    }
   }).then((response) => response.json()).then((data) => {
    let latestCommitHash = data.commit.sha;
-   window.localStorage.setItem("BetterXcloud.GhPages.CommitHash", latestCommitHash);
+   window.localStorage.setItem("Lockhart.GhPages.CommitHash", latestCommitHash);
   }).catch((error) => {
    BxLogger.error("GhPagesUtils", "Error fetching the latest commit:", error);
   });
  }
  static getUrl(path) {
   if (path[0] === "/") alert('`path` must not starts with "/"');
-  let prefix = "https://raw.githubusercontent.com/redphx/better-xcloud", latestCommitHash = window.localStorage.getItem("BetterXcloud.GhPages.CommitHash");
+  let prefix = "https://raw.githubusercontent.com/DocBobert6/Lockhart", latestCommitHash = window.localStorage.getItem("Lockhart.GhPages.CommitHash");
   if (latestCommitHash) return `${prefix}/${latestCommitHash}/${path}`;
   else return `${prefix}/refs/heads/gh-pages/${path}`;
  }
  static getNativeMkbCustomList(update = !1) {
-  let key = "BetterXcloud.GhPages.ForceNativeMkb";
+  let key = "Lockhart.GhPages.ForceNativeMkb";
   update && NATIVE_FETCH(GhPagesUtils.getUrl("native-mkb/ids.json")).then((response) => response.json()).then((json) => {
    if (json.$schemaVersion === 1) window.localStorage.setItem(key, JSON.stringify(json)), BxEventBus.Script.emit("list.forcedNativeMkb.updated", {
      data: json
@@ -363,13 +363,13 @@ class GhPagesUtils {
   return info.data;
  }
  static getTouchControlCustomList() {
-  let key = "BetterXcloud.GhPages.CustomTouchLayouts";
+  let key = "Lockhart.GhPages.CustomTouchLayouts";
   return NATIVE_FETCH(GhPagesUtils.getUrl("touch-layouts/ids.json")).then((response) => response.json()).then((json) => {
    if (Array.isArray(json)) window.localStorage.setItem(key, JSON.stringify(json));
   }), JSON.parse(window.localStorage.getItem(key) || "[]");
  }
  static getLocalCoOpList() {
-  let key = "BetterXcloud.GhPages.LocalCoOp";
+  let key = "Lockhart.GhPages.LocalCoOp";
   NATIVE_FETCH(GhPagesUtils.getUrl("local-co-op/ids.json")).then((response) => response.json()).then((json) => {
    if (json.$schemaVersion === 1) {
     window.localStorage.setItem(key, JSON.stringify(json));
@@ -425,7 +425,7 @@ var SUPPORTED_LANGUAGES = {
  "background-opacity": "Background opacity",
  battery: "Battery",
  "battery-saving": "Battery saving",
- "better-xcloud": "Better xCloud",
+ "better-xcloud": "Lockhart",
  "bitrate-audio-maximum": "Maximum audio bitrate",
  "bitrate-video-maximum": "Maximum video bitrate",
  bottom: "Bottom",
@@ -445,7 +445,7 @@ var SUPPORTED_LANGUAGES = {
  "clarity-boost-warning": "These settings don't work when the Clarity Boost mode is ON",
  clear: "Clear",
  "clear-data": "Clear data",
- "clear-data-confirm": "Do you want to clear all Better xCloud settings and data?",
+ "clear-data-confirm": "Do you want to clear all Lockhart settings and data?",
  "clear-data-success": "Data cleared! Refresh the page to apply the changes.",
  clock: "Clock",
  close: "Close",
@@ -537,7 +537,7 @@ var SUPPORTED_LANGUAGES = {
  "in-game-keyboard-shortcuts": "In-game keyboard shortcuts",
  "in-game-shortcuts": "In-game shortcuts",
  increase: "Increase",
- "install-android": "Better xCloud app for Android",
+ "install-android": "Lockhart app for Android",
  invites: "Invites",
  japan: "Japan",
  jitter: "Jitter",
@@ -551,7 +551,7 @@ var SUPPORTED_LANGUAGES = {
  "left-stick-deadzone": "Left stick deadzone",
  "left-trigger-range": "Left trigger range",
  "limit-fps": "Limit FPS",
- "load-failed-message": "Failed to run Better xCloud",
+ "load-failed-message": "Failed to run Lockhart",
  "loading-screen": "Loading screen",
  "local-co-op": "Local co-op",
  "lowest-quality": "Lowest quality",
@@ -741,7 +741,6 @@ var SUPPORTED_LANGUAGES = {
  stretch: "Stretch",
  "suggest-settings": "Suggest settings",
  "suggest-settings-link": "Suggest recommended settings for this device",
- "support-better-xcloud": "Support Better xCloud",
  "swap-buttons": "Swap buttons",
  "take-screenshot": "Take screenshot",
  "target-resolution": "Target resolution",
@@ -821,8 +820,8 @@ var SUPPORTED_LANGUAGES = {
 };
 class Translations {
  static EN_US = "en-US";
- static KEY_LOCALE = "BetterXcloud.Locale";
- static KEY_TRANSLATIONS = "BetterXcloud.Locale.Translations";
+ static KEY_LOCALE = "Lockhart.Locale";
+ static KEY_TRANSLATIONS = "Lockhart.Locale.Translations";
  static selectedLocaleIndex = -1;
  static selectedLocale = "en-US";
  static supportedLocales = Object.keys(SUPPORTED_LANGUAGES);
@@ -1123,7 +1122,7 @@ class MicrophoneShortcut {
 class LocalDb {
  static instance;
  static getInstance = () => LocalDb.instance ?? (LocalDb.instance = new LocalDb);
- static DB_NAME = "BetterXcloud";
+ static DB_NAME = "Lockhart";
  static DB_VERSION = 4;
  static TABLE_VIRTUAL_CONTROLLERS = "virtual_controllers";
  static TABLE_CONTROLLER_SHORTCUTS = "controller_shortcuts";
@@ -1309,7 +1308,7 @@ class GlobalSettingsStorage extends BaseSettingsStorage {
   },
   "bx.locale": {
    label: t("language"),
-   default: localStorage.getItem("BetterXcloud.Locale") || "en-US",
+   default: localStorage.getItem("Lockhart.Locale") || "en-US",
    options: SUPPORTED_LANGUAGES
   },
   "server.region": {
@@ -1380,7 +1379,7 @@ class GlobalSettingsStorage extends BaseSettingsStorage {
   "stream.video.preventResolutionDrops": {
    label: t("prevent-resolution-drops"),
    default: !1,
-   note: CE("a", { href: "https://github.com/redphx/better-xcloud/issues/791", target: "_blank" }, "⚠️ " + t("unexpected-behavior"))
+   note: CE("a", { href: "https://github.com/DocBobert6/Lockhart/issues", target: "_blank" }, "⚠️ " + t("unexpected-behavior"))
   },
   "stream.video.codecProfile": {
    label: t("visual-quality"),
@@ -1558,8 +1557,8 @@ class GlobalSettingsStorage extends BaseSettingsStorage {
    unsupported: !STATES.userAgent.capabilities.mkb || !STATES.browser.capabilities.mkb,
    ready: (setting) => {
     let note, url;
-    if (setting.unsupported) note = t("browser-unsupported-feature"), url = "https://github.com/redphx/better-xcloud/issues/206#issuecomment-1920475657";
-    else note = t("mkb-disclaimer"), url = "https://better-xcloud.github.io/mouse-and-keyboard/#disclaimer";
+    if (setting.unsupported) note = t("browser-unsupported-feature"), url = "https://github.com/DocBobert6/Lockhart/issues";
+    else note = t("mkb-disclaimer"), url = "https://github.com/DocBobert6/Lockhart";
     setting.unsupportedNote = () => CE("a", {
      href: url,
      target: "_blank"
@@ -1719,7 +1718,7 @@ class GlobalSettingsStorage extends BaseSettingsStorage {
   }
  };
  constructor() {
-  super("BetterXcloud", GlobalSettingsStorage.DEFINITIONS);
+  super("Lockhart", GlobalSettingsStorage.DEFINITIONS);
  }
 }
 class BaseLocalTable {
@@ -1945,7 +1944,7 @@ class MkbMappingPresetsTable extends BasePresetsTable {
  }
 }
 var BxIcon = {
- BETTER_XCLOUD: "<svg xmlns='http://www.w3.org/2000/svg' fill='none' stroke='none' fill-rule='evenodd' viewBox='0 0 32 32'><clipPath id='svg-bx-logo'><path d='M0 0h32v32H0z'/></clipPath><g clip-path='url(#svg-bx-logo)'><path d='M19.959 18.286l3.959 2.285-3.959 2.286V32L16 29.714v-9.143l3.959-2.285zM16 16V6.857l3.959-2.286 3.959 2.286-3.959 2.286v9.143L16 16zm-3.959-2.286L16 16l-3.959 2.286v9.143l-3.959-2.286V16l3.959-2.286zM8.082 2.286L12.041 0 16 2.286l-3.959 2.285v9.143l-3.959-2.285V2.286zm8.846 19.535c-.171-.098-.309-.018-.309.179s.138.437.309.536.309.018.309-.179-.138-.437-.309-.536zm0-13.714c-.171-.098-.309-.018-.309.179s.138.437.309.535.309.019.309-.178-.138-.437-.309-.536zM9.01 17.25c-.171-.099-.309-.019-.309.179s.138.437.309.535.309.019.309-.178-.138-.437-.309-.536zm0-13.714c-.171-.099-.309-.019-.309.178s.138.437.309.536.309.019.309-.179-.138-.437-.309-.535z' fill='#fff'/></g></svg>",
+ LOCKHART: "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='#107C10'/><path d='M11 7h3v14h8v4H11z' fill='#ffffff'/></svg>",
  TRUE_ACHIEVEMENTS: "<svg xmlns='http://www.w3.org/2000/svg' fill='#fff' stroke='nons' fill-rule='evenodd' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' viewBox='0 0 32 32'><path d='M2.497 14.127c.781-6.01 5.542-10.849 11.551-11.708V0C6.634.858.858 6.712 0 14.127h2.497zM17.952 2.419V0C25.366.858 31.142 6.712 32 14.127h-2.497c-.781-6.01-5.542-10.849-11.551-11.708zM2.497 17.873c.781 6.01 5.542 10.849 11.551 11.708V32C6.634 31.142.858 25.288 0 17.873h2.497zm27.006 0H32C31.142 25.288 25.366 31.142 17.952 32v-2.419c6.009-.859 10.77-5.698 11.551-11.708zm-19.2-4.527h2.028a.702.702 0 1 0 0-1.404h-2.107a1.37 1.37 0 0 1-1.326-1.327V9.21a.7.7 0 0 0-.703-.703c-.387 0-.703.316-.703.7v1.408c.079 1.483 1.25 2.731 2.811 2.731zm2.809 7.337h-2.888a1.37 1.37 0 0 1-1.326-1.327v-4.917c0-.387-.316-.703-.7-.703a.7.7 0 0 0-.706.703v4.917a2.77 2.77 0 0 0 2.732 2.732h2.81c.387 0 .702-.316.702-.7.078-.393-.234-.705-.624-.705zM25.6 19.2a.7.7 0 0 0-.702-.702c-.387 0-.703.316-.703.699v.081c0 .702-.546 1.326-1.248 1.326H19.98c-.702-.078-1.248-.624-1.248-1.326v-.312c0-.78.624-1.327 1.326-1.327h2.811a2.77 2.77 0 0 0 2.731-2.732v-.312a2.68 2.68 0 0 0-2.576-2.732h-4.76a.702.702 0 1 0 0 1.405h4.526a1.37 1.37 0 0 1 1.327 1.327v.234c0 .781-.624 1.327-1.327 1.327h-2.81a2.77 2.77 0 0 0-2.731 2.732v.312a2.77 2.77 0 0 0 2.731 2.732h2.967a2.74 2.74 0 0 0 2.575-2.732s.078.078.078 0z'/></svg>",
  STREAM_SETTINGS: "<svg xmlns='http://www.w3.org/2000/svg' fill='none' stroke='#fff' fill-rule='evenodd' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' viewBox='0 0 32 32'><g transform='matrix(.142357 0 0 .142357 -2.22021 -2.22164)' fill='none' stroke='#fff' stroke-width='16'><circle cx='128' cy='128' r='40'/><path d='M130.05 206.11h-4L94 224c-12.477-4.197-24.049-10.711-34.11-19.2l-.12-36c-.71-1.12-1.38-2.25-2-3.41L25.9 147.24a99.16 99.16 0 0 1 0-38.46l31.84-18.1c.65-1.15 1.32-2.29 2-3.41l.16-36C69.951 42.757 81.521 36.218 94 32l32 17.89h4L162 32c12.477 4.197 24.049 10.711 34.11 19.2l.12 36c.71 1.12 1.38 2.25 2 3.41l31.85 18.14a99.16 99.16 0 0 1 0 38.46l-31.84 18.1c-.65 1.15-1.32 2.29-2 3.41l-.16 36A104.59 104.59 0 0 1 162 224l-31.95-17.89z'/></g></svg>",
  STREAM_STATS: "<svg xmlns='http://www.w3.org/2000/svg' fill='none' stroke='#fff' fill-rule='evenodd' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' viewBox='0 0 32 32'><path d='M1.181 24.55v-3.259c0-8.19 6.576-14.952 14.767-14.98H16c8.13 0 14.819 6.69 14.819 14.819v3.42c0 .625-.515 1.14-1.14 1.14H2.321c-.625 0-1.14-.515-1.14-1.14z'/><path d='M16 6.311v4.56M12.58 25.69l9.12-12.54m4.559 5.7h4.386m-29.266 0H5.74'/></svg>",
@@ -1984,7 +1983,7 @@ var BxIcon = {
 };
 class GameSettingsStorage extends BaseSettingsStorage {
  constructor(id) {
-  super(`${"BetterXcloud.Stream"}.${id}`, StreamSettingsStorage.DEFINITIONS);
+  super(`${"Lockhart.Stream"}.${id}`, StreamSettingsStorage.DEFINITIONS);
  }
  isEmpty() {
   return Object.keys(this.settings).length === 0;
@@ -2108,8 +2107,8 @@ class BaseCanvasPlayer extends BaseStreamPlayer {
   $canvas.width = $video.videoWidth, $canvas.height = $video.videoHeight, this.$canvas = $canvas, $video.insertAdjacentElement("afterend", this.$canvas);
   let frameCallback;
   if ("requestVideoFrameCallback" in HTMLVideoElement.prototype) {
-   let $video2 = this.$video;
-   frameCallback = $video2.requestVideoFrameCallback.bind($video2);
+   let $video = this.$video;
+   frameCallback = $video.requestVideoFrameCallback.bind($video);
   } else frameCallback = window.requestAnimationFrame.bind(window);
   this.frameCallback = frameCallback, this.boundDrawFrame = this.drawFrame.bind(this);
  }
@@ -2445,9 +2444,7 @@ class StreamSettingsStorage extends BaseSettingsStorage {
    params: {
     steps: 10,
     exactTicks: 10,
-    customTextValue: (value) => {
-     return value = parseInt(value), value === 60 ? t("unlimited") : value + "fps";
-    }
+    customTextValue: (value) => (value = parseInt(value), value === 60 ? t("unlimited") : value + "fps")
    }
   },
   "video.processing.sharpness": {
@@ -2457,9 +2454,7 @@ class StreamSettingsStorage extends BaseSettingsStorage {
    max: 10,
    params: {
     exactTicks: 2,
-    customTextValue: (value) => {
-     return value = parseInt(value), value === 0 ? t("off") : value.toString();
-    }
+    customTextValue: (value) => (value = parseInt(value), value === 0 ? t("off") : value.toString())
    },
    suggest: {
     lowest: 0,
@@ -2621,7 +2616,7 @@ class StreamSettingsStorage extends BaseSettingsStorage {
    labelIcon: BxIcon.LOCAL_CO_OP,
    default: !1,
    note: () => CE("div", !1, CE("a", {
-    href: "https://github.com/redphx/better-xcloud/discussions/275",
+    href: "https://github.com/DocBobert6/Lockhart/discussions",
     target: "_blank"
    }, t("enable-local-co-op-support-note")), CE("br"), "⚠️ " + t("unexpected-behavior"))
   }
@@ -2629,7 +2624,7 @@ class StreamSettingsStorage extends BaseSettingsStorage {
  gameSettings = {};
  xboxTitleId = -1;
  constructor() {
-  super("BetterXcloud.Stream", StreamSettingsStorage.DEFINITIONS);
+  super("Lockhart.Stream", StreamSettingsStorage.DEFINITIONS);
  }
  setGameId(id) {
   this.xboxTitleId = id;
@@ -2684,13 +2679,13 @@ class StreamSettingsStorage extends BaseSettingsStorage {
  }
 }
 function migrateStreamSettings() {
- let storage = window.localStorage, globalSettings = JSON.parse(storage.getItem("BetterXcloud") || "{}"), streamSettings = JSON.parse(storage.getItem("BetterXcloud.Stream") || "{}"), modified2 = !1;
+ let storage = window.localStorage, globalSettings = JSON.parse(storage.getItem("Lockhart") || "{}"), streamSettings = JSON.parse(storage.getItem("Lockhart.Stream") || "{}"), modified2 = !1;
  for (let key in globalSettings)
   if (isStreamPref(key)) {
    if (!streamSettings.hasOwnProperty(key)) streamSettings[key] = globalSettings[key];
    delete globalSettings[key], modified2 = !0;
   }
- if (modified2) storage.setItem("BetterXcloud", JSON.stringify(globalSettings)), storage.setItem("BetterXcloud.Stream", JSON.stringify(streamSettings));
+ if (modified2) storage.setItem("Lockhart", JSON.stringify(globalSettings)), storage.setItem("Lockhart.Stream", JSON.stringify(streamSettings));
 }
 migrateStreamSettings();
 var STORAGE = {
@@ -2722,7 +2717,7 @@ function setPref(prefKey, value, origin) {
 }
 function checkForUpdate() {
  if (SCRIPT_VERSION.includes("beta")) return;
- fetch("https://api.github.com/repos/redphx/better-xcloud/releases/latest").then((response) => response.json()).then((json) => {
+ fetch("https://api.github.com/repos/DocBobert6/Lockhart/releases/latest").then((response) => response.json()).then((json) => {
   setGlobalPref("version.latest", json.tag_name.substring(1), "direct"), setGlobalPref("version.current", SCRIPT_VERSION, "direct");
  });
  let CHECK_INTERVAL_SECONDS = 7200, currentVersion = getGlobalPref("version.current"), lastCheck = getGlobalPref("version.lastCheck"), now = Math.round(+new Date / 1000);
@@ -2776,7 +2771,7 @@ function clearAllData() {
  for (let i = localStorage.length - 1;i >= 0; i--) {
   let key = localStorage.key(i);
   if (!key) continue;
-  if (key.startsWith("BetterXcloud") || key.startsWith("better_xcloud")) localStorage.removeItem(key);
+  if (key.startsWith("Lockhart")) localStorage.removeItem(key);
  }
  try {
   indexedDB.deleteDatabase(LocalDb.DB_NAME);
@@ -3375,9 +3370,7 @@ class NativeMkbHandler extends MkbHandler {
   return NativeMkbHandler.instance;
  }
  LOG_TAG = "NativeMkbHandler";
- static isAllowed = () => {
-  return STATES.browser.capabilities.emulatedNativeMkb && getGlobalPref("nativeMkb.mode") === "on";
- };
+ static isAllowed = () => STATES.browser.capabilities.emulatedNativeMkb && getGlobalPref("nativeMkb.mode") === "on";
  pointerClient;
  enabled = !1;
  mouseButtonsPressed = 0;
@@ -3620,7 +3613,7 @@ var PointerToMouseButton = {
  1: 0,
  2: 2,
  4: 1
-}, VIRTUAL_GAMEPAD_ID = "Better xCloud Virtual Controller";
+}, VIRTUAL_GAMEPAD_ID = "Lockhart Virtual Controller";
 class WebSocketMouseDataProvider extends MouseDataProvider {
  pointerClient;
  isConnected = !1;
@@ -4081,15 +4074,15 @@ class BxNumberStepper extends HTMLInputElement {
    get() {
     return self.controlValue;
    },
-   set(value2) {
-    BxNumberStepper.setValue.call(self, value2);
+   set(value) {
+    BxNumberStepper.setValue.call(self, value);
    }
   }), Object.defineProperty(self, "disabled", {
    get() {
     return $range.disabled;
    },
-   set(value2) {
-    $btnDec.disabled = value2, $btnInc.disabled = value2, $range.disabled = value2;
+   set(value) {
+    $btnDec.disabled = value, $btnInc.disabled = value, $range.disabled = value;
    }
   }), self;
  }
@@ -4114,8 +4107,8 @@ class BxNumberStepper extends HTMLInputElement {
   BxNumberStepper.clearIntervalId.call(this);
   let $btn = e.target.closest("button");
   if (!$btn) return;
-  this.isHolding = !0, e.preventDefault(), this.intervalId = window.setInterval((e2) => {
-   BxNumberStepper.buttonPressed.call(this, e2, $btn);
+  this.isHolding = !0, e.preventDefault(), this.intervalId = window.setInterval((e) => {
+   BxNumberStepper.buttonPressed.call(this, e, $btn);
   }, 200), window.addEventListener("pointerup", this.onPointerUp, { once: !0 }), window.addEventListener("pointercancel", this.onPointerUp, { once: !0 });
  }
  static onPointerUp(e) {
@@ -4296,7 +4289,7 @@ class BxSelectElement extends HTMLSelectElement {
     $option && ($option.selected = e.target.checked), BxEvent.dispatch($select, "input");
    });
   else $content = CE("div", !1, self.$label = CE("label", { for: $select.id + "_checkbox" }, ""), self.$indicators);
-  return $select.addEventListener("input", BxSelectElement.render.bind(self)), new MutationObserver((mutationList, observer2) => {
+  return $select.addEventListener("input", BxSelectElement.render.bind(self)), new MutationObserver((mutationList, observer) => {
    mutationList.forEach((mutation) => {
     if (mutation.type === "childList" || mutation.type === "attributes") self.visibleIndex = $select.selectedIndex, self.optionsList = Array.from($select.querySelectorAll("option")), BxSelectElement.resetIndicators.call(self), BxSelectElement.render.call(self);
    });
@@ -4372,10 +4365,10 @@ class BxSelectElement extends HTMLSelectElement {
   let disableButtons = optionsList.length <= 1;
   $btnPrev?.classList.toggle("bx-gone", disableButtons), $btnNext?.classList.toggle("bx-gone", disableButtons);
   for (let i = 0;i < optionsList.length; i++) {
-   let $option2 = optionsList[i], $indicator = indicatorsList[i];
-   if (!$option2 || !$indicator) continue;
-   if (clearDataSet($indicator), $option2.selected) $indicator.dataset.selected = "true";
-   if ($option2.index === this.visibleIndex) $indicator.dataset.highlighted = "true";
+   let $option = optionsList[i], $indicator = indicatorsList[i];
+   if (!$option || !$indicator) continue;
+   if (clearDataSet($indicator), $option.selected) $indicator.dataset.selected = "true";
+   if ($option.index === this.visibleIndex) $indicator.dataset.highlighted = "true";
   }
  }
  static normalizeIndex(index) {
@@ -4942,7 +4935,7 @@ class TouchController {
    target: "/streaming/touchcontrols/showlayoutv2",
    type: "Message"
   }),
-  origin: "better-xcloud"
+  origin: "lockhart"
  });
  static #$style;
  static #enabled = !1;
@@ -5104,7 +5097,7 @@ class TouchController {
    });
    let focused = !1;
    dataChannel.addEventListener("message", (msg) => {
-    if (msg.origin === "better-xcloud" || typeof msg.data !== "string") return;
+    if (msg.origin === "lockhart" || typeof msg.data !== "string") return;
     if (msg.data.includes("touchcontrols/showtitledefault")) {
      if (TouchController.#enabled) if (focused) TouchController.requestCustomLayouts();
       else TouchController.#showDefault();
@@ -5123,11 +5116,11 @@ class TouchController {
   });
  }
 }
-var controller_customization_default = "var shareButtonPressed=currentGamepad.buttons[17]?.pressed,shareButtonHandled=!1,xCloudGamepad=$xCloudGamepadVar$;if(currentGamepad.id in window.BX_STREAM_SETTINGS.controllers){let controller=window.BX_STREAM_SETTINGS.controllers[currentGamepad.id];if(controller?.customization){let{mapping,ranges}=controller.customization,pressedButtons={},releasedButtons={},isModified=!1;if(ranges.LeftTrigger){let[from,to]=ranges.LeftTrigger;xCloudGamepad.LeftTrigger=xCloudGamepad.LeftTrigger>to?1:xCloudGamepad.LeftTrigger,xCloudGamepad.LeftTrigger=xCloudGamepad.LeftTrigger<from?0:xCloudGamepad.LeftTrigger}if(ranges.RightTrigger){let[from,to]=ranges.RightTrigger;xCloudGamepad.RightTrigger=xCloudGamepad.RightTrigger>to?1:xCloudGamepad.RightTrigger,xCloudGamepad.RightTrigger=xCloudGamepad.RightTrigger<from?0:xCloudGamepad.RightTrigger}if(ranges.LeftThumb){let[from,to]=ranges.LeftThumb,xAxis=xCloudGamepad.LeftThumbXAxis,yAxis=xCloudGamepad.LeftThumbYAxis,range=Math.abs(Math.sqrt(xAxis*xAxis+yAxis*yAxis)),newRange=range>to?1:range;if(newRange=newRange<from?0:newRange,newRange!==range)xCloudGamepad.LeftThumbXAxis=xAxis*(newRange/range),xCloudGamepad.LeftThumbYAxis=yAxis*(newRange/range)}if(ranges.RightThumb){let[from,to]=ranges.RightThumb,xAxis=xCloudGamepad.RightThumbXAxis,yAxis=xCloudGamepad.RightThumbYAxis,range=Math.abs(Math.sqrt(xAxis*xAxis+yAxis*yAxis)),newRange=range>to?1:range;if(newRange=newRange<from?0:newRange,newRange!==range)xCloudGamepad.RightThumbXAxis=xAxis*(newRange/range),xCloudGamepad.RightThumbYAxis=yAxis*(newRange/range)}if(shareButtonPressed&&\"Share\"in mapping){let targetButton=mapping.Share;if(typeof targetButton===\"string\")pressedButtons[targetButton]=1;shareButtonHandled=!0,delete mapping.Share}let key;for(key in mapping){let mappedKey=mapping[key];if(key===\"LeftStickAxes\"||key===\"RightStickAxes\"){let sourceX,sourceY,targetX,targetY;if(key===\"LeftStickAxes\")sourceX=\"LeftThumbXAxis\",sourceY=\"LeftThumbYAxis\",targetX=\"RightThumbXAxis\",targetY=\"RightThumbYAxis\";else sourceX=\"RightThumbXAxis\",sourceY=\"RightThumbYAxis\",targetX=\"LeftThumbXAxis\",targetY=\"LeftThumbYAxis\";if(typeof mappedKey===\"string\"){let rangeX=xCloudGamepad[sourceX],rangeY=xCloudGamepad[sourceY];if(Math.abs(Math.sqrt(rangeX*rangeX+rangeY*rangeY))>=0.1)pressedButtons[targetX]=rangeX,pressedButtons[targetY]=rangeY}releasedButtons[sourceX]=0,releasedButtons[sourceY]=0,isModified=!0}else if(typeof mappedKey===\"string\"){let pressed=!1,value=0;if(key===\"LeftTrigger\"||key===\"RightTrigger\"){let currentRange=xCloudGamepad[key];if(mappedKey===\"LeftTrigger\"||mappedKey===\"RightTrigger\")pressed=currentRange>=0.1,value=currentRange;else pressed=!0,value=currentRange>=0.9?1:0}else if(xCloudGamepad[key])pressed=!0,value=xCloudGamepad[key];if(pressed)pressedButtons[mappedKey]=value,releasedButtons[key]=0,isModified=!0}else if(mappedKey===!1)pressedButtons[key]=0,isModified=!0}isModified&&Object.assign(xCloudGamepad,releasedButtons,pressedButtons)}}if(shareButtonPressed&&!shareButtonHandled)window.dispatchEvent(new Event(BxEvent.CAPTURE_SCREENSHOT));\n";
+var controller_customization_default = "var shareButtonPressed=currentGamepad.buttons[17]?.pressed,shareButtonHandled=!1,xCloudGamepad=$xCloudGamepadVar$;if(currentGamepad.id in window.BX_STREAM_SETTINGS.controllers){let controller=window.BX_STREAM_SETTINGS.controllers[currentGamepad.id];if(controller?.customization){let{mapping,ranges}=controller.customization,pressedButtons={},releasedButtons={},isModified=!1;if(ranges.LeftTrigger){let[from,to]=ranges.LeftTrigger;xCloudGamepad.LeftTrigger=xCloudGamepad.LeftTrigger>to?1:xCloudGamepad.LeftTrigger,xCloudGamepad.LeftTrigger=xCloudGamepad.LeftTrigger<from?0:xCloudGamepad.LeftTrigger}if(ranges.RightTrigger){let[from,to]=ranges.RightTrigger;xCloudGamepad.RightTrigger=xCloudGamepad.RightTrigger>to?1:xCloudGamepad.RightTrigger,xCloudGamepad.RightTrigger=xCloudGamepad.RightTrigger<from?0:xCloudGamepad.RightTrigger}if(ranges.LeftThumb){let[from,to]=ranges.LeftThumb,{LeftThumbXAxis:xAxis,LeftThumbYAxis:yAxis}=xCloudGamepad,range=Math.abs(Math.sqrt(xAxis*xAxis+yAxis*yAxis)),newRange=range>to?1:range;if(newRange=newRange<from?0:newRange,newRange!==range)xCloudGamepad.LeftThumbXAxis=xAxis*(newRange/range),xCloudGamepad.LeftThumbYAxis=yAxis*(newRange/range)}if(ranges.RightThumb){let[from,to]=ranges.RightThumb,{RightThumbXAxis:xAxis,RightThumbYAxis:yAxis}=xCloudGamepad,range=Math.abs(Math.sqrt(xAxis*xAxis+yAxis*yAxis)),newRange=range>to?1:range;if(newRange=newRange<from?0:newRange,newRange!==range)xCloudGamepad.RightThumbXAxis=xAxis*(newRange/range),xCloudGamepad.RightThumbYAxis=yAxis*(newRange/range)}if(shareButtonPressed&&\"Share\"in mapping){let targetButton=mapping.Share;if(typeof targetButton===\"string\")pressedButtons[targetButton]=1;shareButtonHandled=!0,delete mapping.Share}let key;for(key in mapping){let mappedKey=mapping[key];if(key===\"LeftStickAxes\"||key===\"RightStickAxes\"){let sourceX,sourceY,targetX,targetY;if(key===\"LeftStickAxes\")sourceX=\"LeftThumbXAxis\",sourceY=\"LeftThumbYAxis\",targetX=\"RightThumbXAxis\",targetY=\"RightThumbYAxis\";else sourceX=\"RightThumbXAxis\",sourceY=\"RightThumbYAxis\",targetX=\"LeftThumbXAxis\",targetY=\"LeftThumbYAxis\";if(typeof mappedKey===\"string\"){let rangeX=xCloudGamepad[sourceX],rangeY=xCloudGamepad[sourceY];if(Math.abs(Math.sqrt(rangeX*rangeX+rangeY*rangeY))>=0.1)pressedButtons[targetX]=rangeX,pressedButtons[targetY]=rangeY}releasedButtons[sourceX]=0,releasedButtons[sourceY]=0,isModified=!0}else if(typeof mappedKey===\"string\"){let pressed=!1,value=0;if(key===\"LeftTrigger\"||key===\"RightTrigger\"){let currentRange=xCloudGamepad[key];if(mappedKey===\"LeftTrigger\"||mappedKey===\"RightTrigger\")pressed=currentRange>=0.1,value=currentRange;else pressed=!0,value=currentRange>=0.9?1:0}else if(xCloudGamepad[key])pressed=!0,value=xCloudGamepad[key];if(pressed)pressedButtons[mappedKey]=value,releasedButtons[key]=0,isModified=!0}else if(mappedKey===!1)pressedButtons[key]=0,isModified=!0}isModified&&Object.assign(xCloudGamepad,releasedButtons,pressedButtons)}}if(shareButtonPressed&&!shareButtonHandled)window.dispatchEvent(new Event(BxEvent.CAPTURE_SCREENSHOT));\n";
 var poll_gamepad_default = "var self=this;if(window.BX_EXPOSED.disableGamepadPolling){self.inputConfiguration.useIntervalWorkerThreadForInput&&self.intervalWorker?self.intervalWorker.scheduleTimer(50):self.pollGamepadssetTimeoutTimerID=window.setTimeout(self.pollGamepads,50);return}var currentGamepad=$gamepadVar$,btnHome=currentGamepad.buttons[16];if(btnHome){if(!self.bxHomeStates)self.bxHomeStates={};let intervalMs=0,hijack=!1;if(btnHome.pressed)if(hijack=!0,intervalMs=16,self.gamepadIsIdle.set(currentGamepad.index,!1),self.bxHomeStates[currentGamepad.index]){let lastTimestamp=self.bxHomeStates[currentGamepad.index].timestamp;if(currentGamepad.timestamp!==lastTimestamp){if(self.bxHomeStates[currentGamepad.index].timestamp=currentGamepad.timestamp,window.BX_EXPOSED.handleControllerShortcut(currentGamepad))self.bxHomeStates[currentGamepad.index].shortcutPressed+=1}}else window.BX_EXPOSED.resetControllerShortcut(currentGamepad.index),self.bxHomeStates[currentGamepad.index]={shortcutPressed:0,timestamp:currentGamepad.timestamp};else if(self.bxHomeStates[currentGamepad.index]){hijack=!0;let info=structuredClone(self.bxHomeStates[currentGamepad.index]);if(self.bxHomeStates[currentGamepad.index]=null,info.shortcutPressed===0){let fakeGamepadMappings=[{GamepadIndex:currentGamepad.index,A:0,B:0,X:0,Y:0,LeftShoulder:0,RightShoulder:0,LeftTrigger:0,RightTrigger:0,View:0,Menu:0,LeftThumb:0,RightThumb:0,DPadUp:0,DPadDown:0,DPadLeft:0,DPadRight:0,Nexus:1,LeftThumbXAxis:0,LeftThumbYAxis:0,RightThumbXAxis:0,RightThumbYAxis:0,PhysicalPhysicality:0,VirtualPhysicality:0,Dirty:!0,Virtual:!1}];intervalMs=currentGamepad.timestamp-info.timestamp>=500?500:100,self.inputSink.onGamepadInput(performance.now()-intervalMs,fakeGamepadMappings)}else intervalMs=window.BX_STREAM_SETTINGS.controllerPollingRate}if(hijack&&intervalMs){self.inputConfiguration.useIntervalWorkerThreadForInput&&self.intervalWorker?self.intervalWorker.scheduleTimer(intervalMs):self.pollGamepadssetTimeoutTimerID=setTimeout(self.pollGamepads,intervalMs);return}}\n";
 var expose_stream_session_default = 'var self=this;window.BX_EXPOSED.streamSession=self;var orgSetMicrophoneState=self.setMicrophoneState.bind(self);self.setMicrophoneState=(state)=>{orgSetMicrophoneState(state),window.BxEventBus.Stream.emit("microphone.state.changed",{state})};window.dispatchEvent(new Event(BxEvent.STREAM_SESSION_READY));var updateDimensionsStr=self.updateDimensions.toString();if(updateDimensionsStr.startsWith("function "))updateDimensionsStr=updateDimensionsStr.substring(9);var renderTargetVar=updateDimensionsStr.match(/if\\((\\w+)\\){/)[1];updateDimensionsStr=updateDimensionsStr.replaceAll(renderTargetVar+".scroll","scroll");updateDimensionsStr=updateDimensionsStr.replace(`if(${renderTargetVar}){`,`\nif (${renderTargetVar}) {\nconst scrollWidth = ${renderTargetVar}.dataset.width ? parseInt(${renderTargetVar}.dataset.width) : ${renderTargetVar}.scrollWidth;\nconst scrollHeight = ${renderTargetVar}.dataset.height ? parseInt(${renderTargetVar}.dataset.height) : ${renderTargetVar}.scrollHeight;\n`);eval(`this.updateDimensions = function ${updateDimensionsStr}`);\n';
 var game_card_icons_default = `var supportedInputIcons=$supportedInputIcons$,productId=$productId$;supportedInputIcons.shift();if(window.BX_EXPOSED.localCoOpManager.isSupported(productId))supportedInputIcons.push(window.BX_EXPOSED.createReactLocalCoOpIcon);`;
-var local_co_op_enable_default = 'this.orgOnGamepadChanged=this.onGamepadChanged;this.orgOnGamepadInput=this.onGamepadInput;var match,onGamepadChangedStr=this.onGamepadChanged.toString();if(onGamepadChangedStr.startsWith("function "))onGamepadChangedStr=onGamepadChangedStr.substring(9);onGamepadChangedStr=onGamepadChangedStr.replaceAll("0","arguments[1]");eval(`this.patchedOnGamepadChanged = function ${onGamepadChangedStr}`);var onGamepadInputStr=this.onGamepadInput.toString();if(onGamepadInputStr.startsWith("function "))onGamepadInputStr=onGamepadInputStr.substring(9);match=onGamepadInputStr.match(/(\\w+\\.GamepadIndex)/);if(match){let gamepadIndexVar=match[0];onGamepadInputStr=onGamepadInputStr.replace("this.gamepadStates.get(",`this.gamepadStates.get(${gamepadIndexVar},`),eval(`this.patchedOnGamepadInput = function ${onGamepadInputStr}`),BxLogger.info("supportLocalCoOp","✅ Successfully patched local co-op support")}else BxLogger.error("supportLocalCoOp","❌ Unable to patch local co-op support");this.toggleLocalCoOp=(enable)=>{BxLogger.info("toggleLocalCoOp",enable?"Enabled":"Disabled"),this.onGamepadChanged=enable?this.patchedOnGamepadChanged:this.orgOnGamepadChanged,this.onGamepadInput=enable?this.patchedOnGamepadInput:this.orgOnGamepadInput;let gamepads=window.navigator.getGamepads();for(let gamepad of gamepads){if(!gamepad?.connected)continue;if(gamepad.id.includes("Better xCloud"))continue;gamepad._noToast=!0,window.dispatchEvent(new GamepadEvent("gamepaddisconnected",{gamepad})),window.dispatchEvent(new GamepadEvent("gamepadconnected",{gamepad}))}};window.BX_EXPOSED.toggleLocalCoOp=this.toggleLocalCoOp.bind(null);\n';
+var local_co_op_enable_default = 'this.orgOnGamepadChanged=this.onGamepadChanged;this.orgOnGamepadInput=this.onGamepadInput;var match,onGamepadChangedStr=this.onGamepadChanged.toString();if(onGamepadChangedStr.startsWith("function "))onGamepadChangedStr=onGamepadChangedStr.substring(9);onGamepadChangedStr=onGamepadChangedStr.replaceAll("0","arguments[1]");eval(`this.patchedOnGamepadChanged = function ${onGamepadChangedStr}`);var onGamepadInputStr=this.onGamepadInput.toString();if(onGamepadInputStr.startsWith("function "))onGamepadInputStr=onGamepadInputStr.substring(9);match=onGamepadInputStr.match(/(\\w+\\.GamepadIndex)/);if(match){let gamepadIndexVar=match[0];onGamepadInputStr=onGamepadInputStr.replace("this.gamepadStates.get(",`this.gamepadStates.get(${gamepadIndexVar},`),eval(`this.patchedOnGamepadInput = function ${onGamepadInputStr}`),BxLogger.info("supportLocalCoOp","✅ Successfully patched local co-op support")}else BxLogger.error("supportLocalCoOp","❌ Unable to patch local co-op support");this.toggleLocalCoOp=(enable)=>{BxLogger.info("toggleLocalCoOp",enable?"Enabled":"Disabled"),this.onGamepadChanged=enable?this.patchedOnGamepadChanged:this.orgOnGamepadChanged,this.onGamepadInput=enable?this.patchedOnGamepadInput:this.orgOnGamepadInput;let gamepads=window.navigator.getGamepads();for(let gamepad of gamepads){if(!gamepad?.connected)continue;if(gamepad.id.includes("Lockhart"))continue;gamepad._noToast=!0,window.dispatchEvent(new GamepadEvent("gamepaddisconnected",{gamepad})),window.dispatchEvent(new GamepadEvent("gamepadconnected",{gamepad}))}};window.BX_EXPOSED.toggleLocalCoOp=this.toggleLocalCoOp.bind(null);\n';
 var remote_play_keep_alive_default = `try{if(JSON.parse(e).reason==="WarningForBeingIdle"&&window.location.pathname.includes("/play/consoles/launch/")){this.sendKeepAlive();return}}catch(ex){console.log(ex)}`;
 var vibration_adjust_default = `if(e?.gamepad?.connected){let gamepadSettings=window.BX_STREAM_SETTINGS.controllers[e.gamepad.id];if(gamepadSettings?.customization){let intensity=gamepadSettings.customization.vibrationIntensity;if(intensity<=0){e.repeat=0;return}else if(intensity<1)e.leftMotorPercent*=intensity,e.rightMotorPercent*=intensity,e.leftTriggerMotorPercent*=intensity,e.rightTriggerMotorPercent*=intensity}}`;
 var stream_hud_default = `window.BX_EXPOSED.showStreamMenu=$onShowStreamMenu$;$guideUI$=null;window.BX_EXPOSED.reactUseEffect(()=>{window.BxEventBus.Stream.emit("ui.streamHud.rendered",{expanded:$offset$.x===0})});`;
@@ -5933,8 +5926,8 @@ class Patcher {
 class PatcherCache {
  static instance;
  static getInstance = () => PatcherCache.instance ?? (PatcherCache.instance = new PatcherCache);
- KEY_CACHE = "BetterXcloud.Patches.Cache";
- KEY_SIGNATURE = "BetterXcloud.Patches.Cache.Signature";
+ KEY_CACHE = "Lockhart.Patches.Cache";
+ KEY_SIGNATURE = "Lockhart.Patches.Cache.Signature";
  CACHE;
  constructor() {
   this.checkSignature(), this.CACHE = JSON.parse(window.localStorage.getItem(this.KEY_CACHE) || "{}"), BxLogger.info(LOG_TAG2, "Cache", this.CACHE);
@@ -6423,9 +6416,7 @@ class ControllerCustomizationsManagerDialog extends BaseProfileManagerDialog {
    steps: 10,
    suffix: "%",
    exactTicks: 20,
-   customTextValue: (value) => {
-    return value = parseInt(value), value === 0 ? t("off") : value + "%";
-   }
+   customTextValue: (value) => (value = parseInt(value), value === 0 ? t("off") : value + "%")
   }, boundUpdatePreset)), createSettingRow(t("left-trigger-range"), this.$leftTriggerRange = BxDualNumberStepper.create("left-trigger-range", blankSettings.leftTriggerRange, params, boundUpdatePreset)), createSettingRow(t("right-trigger-range"), this.$rightTriggerRange = BxDualNumberStepper.create("right-trigger-range", blankSettings.rightTriggerRange, params, boundUpdatePreset)), createSettingRow(t("left-stick-deadzone"), this.$leftStickDeadzone = BxDualNumberStepper.create("left-stick-deadzone", blankSettings.leftStickDeadzone, params, boundUpdatePreset)), createSettingRow(t("right-stick-deadzone"), this.$rightStickDeadzone = BxDualNumberStepper.create("right-stick-deadzone", blankSettings.rightStickDeadzone, params, boundUpdatePreset)));
  }
  startDetectingButton() {
@@ -6690,7 +6681,7 @@ class SuggestionsSetting {
   else if (deviceType === "android-tv") SuggestionsSetting.addDefaultSuggestedSetting.call(this, "touchController.mode", "off");
   SuggestionsSetting.generateDefaultSuggestedSettings.call(this);
   let $suggestedSettings = CE("div", { class: "bx-suggest-wrapper" }), $select = CE("select", !1, hasRecommendedSettings && CE("option", { value: "recommended" }, t("recommended")), !hasRecommendedSettings && CE("option", { value: "highest" }, t("highest-quality")), CE("option", { value: "default" }, t("default")), CE("option", { value: "lowest" }, t("lowest-quality")));
-  $select.addEventListener("input", (e2) => {
+  $select.addEventListener("input", (e) => {
    let profile = $select.value;
    removeChildElements($suggestedSettings);
    let fragment = document.createDocumentFragment(), note;
@@ -6762,12 +6753,12 @@ class SuggestionsSetting {
    }
   }, BxSelectElement.create($select), $suggestedSettings, $btnApply, BX_FLAGS.DeviceInfo.deviceType.includes("android") && CE("a", {
    class: "bx-suggest-link bx-focusable",
-   href: "https://better-xcloud.github.io/guide/android-webview-tweaks/",
+   href: "https://github.com/DocBobert6/Lockhart",
    target: "_blank",
    tabindex: 0
   }, "🤓 " + t("how-to-improve-app-performance")), BX_FLAGS.DeviceInfo.deviceType.includes("android") && !hasRecommendedSettings && CE("a", {
    class: "bx-suggest-link bx-focusable",
-   href: "https://github.com/redphx/better-xcloud-devices",
+   href: "https://github.com/DocBobert6/Lockhart",
    target: "_blank",
    tabindex: 0
   }, t("suggest-settings-link"))), $btnSuggest.insertAdjacentElement("afterend", $content);
@@ -7227,7 +7218,7 @@ class SettingsDialog extends NavigationDialog {
  TAB_GLOBAL_ITEMS = [{
   group: "general",
   label: t("better-xcloud"),
-  helpUrl: "https://better-xcloud.github.io/features/",
+  helpUrl: "https://github.com/DocBobert6/Lockhart",
   items: [
    ($parent) => {
     let PREF_LATEST_VERSION = getGlobalPref("version.latest"), topButtons = [];
@@ -7237,7 +7228,7 @@ class SettingsDialog extends NavigationDialog {
       style: 1 | 64 | 128
      };
      if (AppInterface && AppInterface.updateLatestScript) opts.onClick = (e) => AppInterface.updateLatestScript();
-     else opts.url = "https://github.com/redphx/better-xcloud/releases/latest";
+     else opts.url = "https://github.com/DocBobert6/Lockhart/releases/latest";
      topButtons.push(createButton(opts));
     }
     if (AppInterface) topButtons.push(createButton({
@@ -7251,7 +7242,7 @@ class SettingsDialog extends NavigationDialog {
     else if (UserAgent.getDefault().toLowerCase().includes("android")) topButtons.push(createButton({
       label: "🔥 " + t("install-android"),
       style: 128 | 64,
-      url: "https://better-xcloud.github.io/android"
+      url: "https://github.com/DocBobert6/Lockhart/releases"
      }));
     this.$btnGlobalReload = createButton({
      label: t("settings-reload"),
@@ -7318,7 +7309,7 @@ class SettingsDialog extends NavigationDialog {
    {
     pref: "nativeMkb.forcedGames",
     multiLines: !0,
-    note: CE("a", { href: "https://github.com/redphx/better-xcloud/discussions/574", target: "_blank" }, t("unofficial-game-list"))
+    note: CE("a", { href: "https://github.com/DocBobert6/Lockhart/discussions", target: "_blank" }, t("unofficial-game-list"))
    },
    "mkb.enabled",
    "mkb.cursor.hideIdle"
@@ -7326,7 +7317,7 @@ class SettingsDialog extends NavigationDialog {
   ...!STATES.browser.capabilities.emulatedNativeMkb && (!STATES.userAgent.capabilities.mkb || !STATES.browser.capabilities.mkb) ? {
    unsupported: !0,
    unsupportedNote: CE("a", {
-    href: "https://github.com/redphx/better-xcloud/issues/206#issuecomment-1920475657",
+    href: "https://github.com/DocBobert6/Lockhart/issues",
     target: "_blank"
    }, "⚠️ " + t("browser-unsupported-feature"))
   } : {}
@@ -7337,7 +7328,7 @@ class SettingsDialog extends NavigationDialog {
   items: [
    {
     pref: "touchController.mode",
-    note: CE("a", { href: "https://github.com/redphx/better-xcloud/discussions/241", target: "_blank" }, t("unofficial-game-list"))
+    note: CE("a", { href: "https://github.com/DocBobert6/Lockhart/discussions", target: "_blank" }, t("unofficial-game-list"))
    },
    "touchController.autoOff",
    "touchController.opacity.default",
@@ -7429,14 +7420,6 @@ class SettingsDialog extends NavigationDialog {
     } catch (e) {}
    },
    ($parent) => {
-    $parent.appendChild(CE("a", {
-     class: "bx-donation-link",
-     href: "https://ko-fi.com/redphx",
-     target: "_blank",
-     tabindex: 0
-    }, `❤️ ${t("support-better-xcloud")}`));
-   },
-   ($parent) => {
     $parent.appendChild(createButton({
      label: t("clear-data"),
      style: 4 | 16 | 128 | 64,
@@ -7455,7 +7438,7 @@ class SettingsDialog extends NavigationDialog {
       let $pre = $button.nextElementSibling;
       if (!$pre) {
        let debugInfo = deepClone(BX_FLAGS.DeviceInfo);
-       debugInfo.settings = JSON.parse(window.localStorage.getItem("BetterXcloud") || "{}"), $pre = CE("pre", {
+       debugInfo.settings = JSON.parse(window.localStorage.getItem("Lockhart") || "{}"), $pre = CE("pre", {
         class: "bx-focusable bx-gone",
         tabindex: 0,
         _on: {
@@ -7475,7 +7458,7 @@ class SettingsDialog extends NavigationDialog {
   requiredVariants: "full",
   group: "audio",
   label: t("audio"),
-  helpUrl: "https://better-xcloud.github.io/ingame-features/#audio",
+  helpUrl: "https://github.com/DocBobert6/Lockhart",
   items: [{
    pref: "audio.volume",
    params: {
@@ -7492,7 +7475,7 @@ class SettingsDialog extends NavigationDialog {
  }, {
   group: "video",
   label: t("video"),
-  helpUrl: "https://better-xcloud.github.io/ingame-features/#video",
+  helpUrl: "https://github.com/DocBobert6/Lockhart",
   items: [
    "video.player.type",
    "video.maxFps",
@@ -7511,7 +7494,7 @@ class SettingsDialog extends NavigationDialog {
   {
    group: "controller",
    label: t("controller"),
-   helpUrl: "https://better-xcloud.github.io/ingame-features/#controller",
+   helpUrl: "https://github.com/DocBobert6/Lockhart",
    items: [
     "localCoOp.enabled",
     "controller.pollingRate",
@@ -7570,7 +7553,7 @@ class SettingsDialog extends NavigationDialog {
    requiredVariants: "full",
    group: "mkb",
    label: t("mouse-and-keyboard"),
-   helpUrl: "https://better-xcloud.github.io/mouse-and-keyboard/",
+   helpUrl: "https://github.com/DocBobert6/Lockhart",
    items: [
     ($parent) => {
      $parent.appendChild(MkbExtraSettings.renderSettings.apply(this));
@@ -7590,7 +7573,7 @@ class SettingsDialog extends NavigationDialog {
  TAB_STATS_ITEMS = [{
   group: "stats",
   label: t("stream-stats"),
-  helpUrl: "https://better-xcloud.github.io/stream-stats/",
+  helpUrl: "https://github.com/DocBobert6/Lockhart",
   items: [
    "stats.showWhenPlaying",
    "stats.quickGlance.enabled",
@@ -7749,10 +7732,10 @@ class SettingsDialog extends NavigationDialog {
      this.onGlobalSettingChanged(e);
     });
    else if (pref === "userAgent.profile") $control = SettingElement.fromPref("userAgent.profile", (e) => {
-     let value = e.target.value, isCustom = value === "custom", userAgent2 = UserAgent.get(value);
+     let value = e.target.value, isCustom = value === "custom", userAgent = UserAgent.get(value);
      UserAgent.updateStorage(value);
      let $inp = $control.nextElementSibling;
-     $inp.value = userAgent2, $inp.readOnly = !isCustom, $inp.disabled = !isCustom, !e.target.disabled && this.onGlobalSettingChanged(e);
+     $inp.value = userAgent, $inp.readOnly = !isCustom, $inp.disabled = !isCustom, !e.target.disabled && this.onGlobalSettingChanged(e);
     });
    else if ($control = this.settingsManager.getElement(pref, setting.params), settingTab.group === "global") $control.addEventListener("input", this.onGlobalSettingChanged);
    if ($control instanceof HTMLSelectElement) $control = BxSelectElement.create($control);
@@ -7802,7 +7785,7 @@ class SettingsDialog extends NavigationDialog {
     if (label += " " + SCRIPT_VERSION, SCRIPT_VARIANT === "lite") label += " (Lite)";
     label = createButton({
      label,
-     url: "https://github.com/redphx/better-xcloud/releases",
+     url: "https://github.com/DocBobert6/Lockhart/releases",
      style: 4096 | 16 | 64
     });
    }
@@ -7850,9 +7833,7 @@ class SettingsDialog extends NavigationDialog {
    class: "bx-settings-tabs-container",
    _nearby: {
     orientation: "vertical",
-    focus: () => {
-     return this.dialogManager.focus($tabs);
-    },
+    focus: () => this.dialogManager.focus($tabs),
     loop: (direction) => {
      if (direction === 1 || direction === 3) return this.focusVisibleTab(direction === 1 ? "last" : "first"), !0;
      return !1;
@@ -7972,7 +7953,7 @@ class SettingsDialog extends NavigationDialog {
   if (!isStreamPref(pref)) return;
   let deleted = STORAGE.Stream.deleteSettingByGame(targetGameId, pref);
   if (deleted) BxEventBus.Stream.emit("setting.changed", {
-    storageKey: `${"BetterXcloud.Stream"}.${targetGameId}`,
+    storageKey: `${"Lockhart.Stream"}.${targetGameId}`,
     settingKey: pref
    });
   return deleted;
@@ -8287,18 +8268,18 @@ class LocalCoOpManager {
 var BxExposed = {
  getTitleInfo: () => STATES.currentStream.titleInfo,
  modifyPreloadedState: (state) => {
-  let LOG_TAG3 = "PreloadState";
+  let LOG_TAG = "PreloadState";
   try {
    state.appContext.requestInfo.userAgent = window.navigator.userAgent;
   } catch (e) {
-   BxLogger.error(LOG_TAG3, e);
+   BxLogger.error(LOG_TAG, e);
   }
   try {
    for (let exp in FeatureGates)
     state.experiments.overrideFeatureGates[exp.toLocaleLowerCase()] = FeatureGates[exp];
    BxLogger.info("state.experiments", state.experiments);
   } catch (e) {
-   BxLogger.error(LOG_TAG3, e);
+   BxLogger.error(LOG_TAG, e);
   }
   try {
    let sigls = state.xcloud.sigls;
@@ -8307,27 +8288,27 @@ var BxExposed = {
     if (siglId in sigls) {
      let allGames = sigls[siglId].data.products;
      customList = customList.filter((id) => allGames.includes(id)), sigls["9c86f07a-f3e8-45ad-82a0-a1f759597059"]?.data.products.push(...customList);
-    } else BxLogger.warning(LOG_TAG3, "Sigl not found: " + siglId);
+    } else BxLogger.warning(LOG_TAG, "Sigl not found: " + siglId);
    }
   } catch (e) {
-   BxLogger.error(LOG_TAG3, e);
+   BxLogger.error(LOG_TAG, e);
   }
   try {
    let sigls = state.xcloud.sigls;
    if (BX_FLAGS.ForceNativeMkbTitles) sigls["8fa264dd-124f-4af3-97e8-596fcdf4b486"]?.data.products.push(...BX_FLAGS.ForceNativeMkbTitles);
   } catch (e) {
-   BxLogger.error(LOG_TAG3, e);
+   BxLogger.error(LOG_TAG, e);
   }
   try {
    state.uhf.headerMode = "Off", state.uhf.footerMode = "Off";
   } catch (e) {
-   BxLogger.error(LOG_TAG3, e);
+   BxLogger.error(LOG_TAG, e);
   }
   try {
    let xCloud = state.xcloud.authentication.authStatusByStrategy.XCloud;
    if (xCloud.type === 3 && xCloud.error.type === "UnsupportedMarketError") window.stop(), window.location.href = "https://www.xbox.com/en-US/play";
   } catch (e) {
-   BxLogger.error(LOG_TAG3, e);
+   BxLogger.error(LOG_TAG, e);
   }
   return state;
  },
@@ -8405,9 +8386,7 @@ var BxExposed = {
   return reactCE("svg", { xmlns: "http://www.w3.org/2000/svg", width: "1em", height: "1em", viewBox: "0 0 32 32", "fill-rule": "evenodd", "stroke-linecap": "round", "stroke-linejoin": "round", ...attrs }, reactCE("g", null, reactCE("path", { d: "M24.272 11.165h-3.294l-3.14 3.564c-.391.391-.922.611-1.476.611a2.1 2.1 0 0 1-2.087-2.088 2.09 2.09 0 0 1 .031-.362l1.22-6.274a3.89 3.89 0 0 1 3.81-3.206h6.57c1.834 0 3.439 1.573 3.833 3.295l1.205 6.185a2.09 2.09 0 0 1 .031.362 2.1 2.1 0 0 1-2.087 2.088c-.554 0-1.085-.22-1.476-.611l-3.14-3.564", fill: "none", stroke: "#fff", "stroke-width": "2" }), reactCE("circle", { cx: "22.625", cy: "5.874", r: ".879" }), reactCE("path", { d: "M11.022 24.415H7.728l-3.14 3.564c-.391.391-.922.611-1.476.611a2.1 2.1 0 0 1-2.087-2.088 2.09 2.09 0 0 1 .031-.362l1.22-6.274a3.89 3.89 0 0 1 3.81-3.206h6.57c1.834 0 3.439 1.573 3.833 3.295l1.205 6.185a2.09 2.09 0 0 1 .031.362 2.1 2.1 0 0 1-2.087 2.088c-.554 0-1.085-.22-1.476-.611l-3.14-3.564", fill: "none", stroke: "#fff", "stroke-width": "2" }), reactCE("circle", { cx: "9.375", cy: "19.124", r: ".879" })));
  },
  hasCustomTouchControl: TouchController.hasCustomControl,
- hasCustomNativeMkb: (productId) => {
-  return BX_FLAGS.ForceNativeMkbTitles?.includes(productId);
- }
+ hasCustomNativeMkb: (productId) => BX_FLAGS.ForceNativeMkbTitles?.includes(productId)
 };
 class XhomeInterceptor {
  static consoleAddrs = {};
@@ -8695,7 +8674,7 @@ class RemotePlayDialog extends NavigationDialog {
   }, createButton({
    icon: BxIcon.QUESTION,
    style: 8 | 64,
-   url: "https://better-xcloud.github.io/remote-play",
+   url: "https://github.com/DocBobert6/Lockhart",
    label: t("help")
   }), createButton({
    style: 8 | 64,
@@ -8804,9 +8783,7 @@ class RemotePlayManager {
     Authorization: `Bearer ${this.XHOME_TOKEN}`
    }
   };
-  this.regions.sort((a, b) => {
-   return a.isDefault ? -1 : 0;
-  });
+  this.regions.sort((a, b) => a.isDefault ? -1 : 0);
   for (let region of this.regions)
    try {
     let request = new Request(`${region.baseUri}/v6/servers/home?mr=50`, options), json = await (await fetch(request)).json();
@@ -8853,7 +8830,7 @@ class GuideMenu {
   let buttons = {
    scriptSettings: createButton({
     label: t("better-xcloud"),
-    icon: BxIcon.BETTER_XCLOUD,
+    icon: BxIcon.LOCKHART,
     style: 128 | 64 | 1,
     onClick: () => {
      BxEventBus.Script.once("dialog.dismissed", () => {
@@ -9245,14 +9222,12 @@ function updateIceCandidates(candidates, options) {
    let firstIp = a.ip, secondIp = b.ip;
    return !firstIp.includes(":") && secondIp.includes(":") ? 1 : -1;
   });
- let newCandidates = [], foundation = 1, newCandidate = (candidate) => {
-  return {
-   candidate,
-   messageType: "iceCandidate",
-   sdpMLineIndex: "0",
-   sdpMid: "0"
-  };
- };
+ let newCandidates = [], foundation = 1, newCandidate = (candidate) => ({
+  candidate,
+  messageType: "iceCandidate",
+  sdpMLineIndex: "0",
+  sdpMid: "0"
+ });
  if (lst.forEach((item2) => {
   item2.foundation = foundation, item2.priority = foundation == 1 ? 2130706431 : 1, newCandidates.push(newCandidate(`a=candidate:${item2.foundation} 1 UDP ${item2.priority} ${item2.ip} ${item2.port} ${item2.the_rest}`)), ++foundation;
  }), options.consoleAddrs)
@@ -9273,11 +9248,11 @@ async function patchIceCandidates(request, consoleAddrs) {
 function interceptHttpRequests() {
  let BLOCKED_URLS = [];
  if (getGlobalPref("block.tracking")) clearAllLogs(), BLOCKED_URLS.push("https://arc.msn.com", "https://browser.events.data.microsoft.com", "https://dc.services.visualstudio.com", "https://2c06dea3f26c40c69b8456d319791fd0@o427368.ingest.sentry.io", "https://mscom.demdex.net");
- let blockFeatures2 = getGlobalPref("block.features");
- if (blockFeatures2.includes("chat")) BLOCKED_URLS.push("https://xblmessaging.xboxlive.com/network/xbox/users/me/inbox");
- if (blockFeatures2.includes("friends")) BLOCKED_URLS.push("https://peoplehub.xboxlive.com/users/me/people/social", "https://peoplehub.xboxlive.com/users/me/people/recommendations");
+ let blockFeatures = getGlobalPref("block.features");
+ if (blockFeatures.includes("chat")) BLOCKED_URLS.push("https://xblmessaging.xboxlive.com/network/xbox/users/me/inbox");
+ if (blockFeatures.includes("friends")) BLOCKED_URLS.push("https://peoplehub.xboxlive.com/users/me/people/social", "https://peoplehub.xboxlive.com/users/me/people/recommendations");
  if (blockAllNotifications()) BLOCKED_URLS.push("https://notificationinbox.xboxlive.com/");
- let xhrPrototype = XMLHttpRequest.prototype, nativeXhrOpen = xhrPrototype.open, nativeXhrSend = xhrPrototype.send;
+ let xhrPrototype = XMLHttpRequest.prototype, { open: nativeXhrOpen, send: nativeXhrSend } = xhrPrototype;
  xhrPrototype.open = function(method, url) {
   return this._url = url, nativeXhrOpen.apply(this, arguments);
  }, xhrPrototype.send = function(...arg) {
@@ -9458,7 +9433,7 @@ function patchHistoryMethod(type) {
  };
 }
 function onHistoryChanged(e) {
- if (e && e.arguments && e.arguments[0] && e.arguments[0].origin === "better-xcloud") return;
+ if (e && e.arguments && e.arguments[0] && e.arguments[0].origin === "lockhart") return;
  NavigationDialogManager.getInstance().hide(), LoadingScreen.reset(), BxEventBus.Stream.emit("state.stopped", {});
 }
 function setCodecPreferences(sdp, preferredCodec) {
@@ -10142,9 +10117,9 @@ class GameTile {
    let $elm = e.element;
    if (($elm.className || "").includes("MruGameCard")) {
     let $ol = $elm.closest("ol");
-    if ($ol && !$ol.hasWaitTime) $ol.hasWaitTime = !0, $ol.querySelectorAll("button[class*=MruGameCard]").forEach(($elm2) => {
-      let productId = GameTile.findProductId($elm2);
-      productId && GameTile.showWaitTime($elm2, productId);
+    if ($ol && !$ol.hasWaitTime) $ol.hasWaitTime = !0, $ol.querySelectorAll("button[class*=MruGameCard]").forEach(($elm) => {
+      let productId = GameTile.findProductId($elm);
+      productId && GameTile.showWaitTime($elm, productId);
      });
    } else {
     let productId = GameTile.findProductId($elm);
@@ -10332,7 +10307,7 @@ class StreamUiHandler {
    let $gripHandle = document.querySelector("#StreamHud button[class^=GripHandle]");
    if ($gripHandle && $gripHandle.ariaExpanded === "true") $gripHandle.dispatchEvent(new PointerEvent("pointerdown")), $gripHandle.click(), $gripHandle.dispatchEvent(new PointerEvent("pointerdown")), $gripHandle.click();
   }, $btnStreamSettings = StreamUiHandler.$btnStreamSettings;
-  if (typeof $btnStreamSettings > "u") $btnStreamSettings = StreamUiHandler.cloneStreamHudButton($orgButton, t("better-xcloud"), BxIcon.BETTER_XCLOUD), $btnStreamSettings?.addEventListener("click", (e) => {
+  if (typeof $btnStreamSettings > "u") $btnStreamSettings = StreamUiHandler.cloneStreamHudButton($orgButton, t("better-xcloud"), BxIcon.LOCKHART), $btnStreamSettings?.addEventListener("click", (e) => {
     hideGripHandle(), e.preventDefault(), SettingsDialog.getInstance().show();
    }), StreamUiHandler.$btnStreamSettings = $btnStreamSettings;
   let streamStats = StreamStats.getInstance(), $btnStreamStats = StreamUiHandler.$btnStreamStats;
@@ -10392,7 +10367,7 @@ if (window.location.pathname.includes("/auth/msa")) {
    return;
   }
   return nativePushState.apply(this, arguments);
- }, Error("[Better xCloud] Refreshing the page after logging in");
+ }, Error("[Lockhart] Refreshing the page after logging in");
 }
 BxLogger.info("readyState", document.readyState);
 if (BX_FLAGS.SafariWorkaround && document.readyState !== "loading") {
@@ -10402,15 +10377,15 @@ if (BX_FLAGS.SafariWorkaround && document.readyState !== "loading") {
  let isSafari = UserAgent.isSafari(), $secondaryAction;
  if (isSafari) $secondaryAction = CE("p", !1, t("settings-reloading"));
  else $secondaryAction = CE("a", {
-   href: "https://better-xcloud.github.io/troubleshooting",
+   href: "https://github.com/DocBobert6/Lockhart",
    target: "_blank"
   }, "🤓 " + t("how-to-fix"));
  let $fragment = document.createDocumentFragment();
  throw $fragment.appendChild(CE("style", !1, css)), $fragment.appendChild(CE("div", {
   class: "bx-reload-overlay"
- }, CE("div", !1, CE("p", !1, t("load-failed-message")), $secondaryAction))), document.documentElement.appendChild($fragment), isSafari && window.location.reload(!0), Error("[Better xCloud] Executing workaround for Safari");
+ }, CE("div", !1, CE("p", !1, t("load-failed-message")), $secondaryAction))), document.documentElement.appendChild($fragment), isSafari && window.location.reload(!0), Error("[Lockhart] Executing workaround for Safari");
 }
-if (!window.location.pathname.match(/^\/[a-zA-Z]{2}-[a-zA-Z]{2}\/play/)) throw Error("[Better xCloud] Not xCloud page");
+if (!window.location.pathname.match(/^\/[a-zA-Z]{2}-[a-zA-Z]{2}\/play/)) throw Error("[Lockhart] Not xCloud page");
 window.addEventListener("load", (e) => {
  window.setTimeout(() => {
   if (document.body.classList.contains("legacyBackground")) window.stop(), window.location.reload(!0);
@@ -10489,7 +10464,7 @@ BxEventBus.Stream.on("dataChannelCreated", (payload) => {
  let { dataChannel } = payload;
  if (dataChannel?.label !== "message") return;
  dataChannel.addEventListener("message", async (msg) => {
-  if (msg.origin === "better-xcloud" || typeof msg.data !== "string") return;
+  if (msg.origin === "lockhart" || typeof msg.data !== "string") return;
   if (!msg.data.includes("/titleinfo")) return;
   let currentStream = STATES.currentStream, json = JSON.parse(JSON.parse(msg.data).content), currentId = currentStream.xboxTitleId ?? null, newId = parseInt(json.titleid, 16);
   if (window.location.pathname.includes("/play/consoles/launch/")) if (currentStream.titleSlug = "remote-play", json.focused) {

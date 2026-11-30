@@ -2,19 +2,19 @@ import type { BaseSettingsStorage } from "@/utils/settings-storages/base-setting
 import type { BlockFeature, CodecProfile, DeviceVibrationMode, GameBarPosition, LoadingScreenRocket, NativeMkbMode, StreamPlayerType, StreamResolution, StreamStat, StreamStatPosition, StreamVideoProcessing, StreamVideoProcessingMode, TouchControllerMode, TouchControllerStyleCustom, TouchControllerStyleStandard, UiLayout, UiSection, UiTheme, VideoPosition, VideoPowerPreference, VideoRatio } from "./pref-values"
 
 export const enum StorageKey {
-    GLOBAL = 'BetterXcloud',
-    STREAM = 'BetterXcloud.Stream',
+    GLOBAL = 'Lockhart',
+    STREAM = 'Lockhart.Stream',
 
-    LOCALE = 'BetterXcloud.Locale',
-    LOCALE_TRANSLATIONS = 'BetterXcloud.Locale.Translations',
-    PATCHES_CACHE = 'BetterXcloud.Patches.Cache',
-    PATCHES_SIGNATURE = 'BetterXcloud.Patches.Cache.Signature',
-    USER_AGENT = 'BetterXcloud.UserAgent',
+    LOCALE = 'Lockhart.Locale',
+    LOCALE_TRANSLATIONS = 'Lockhart.Locale.Translations',
+    PATCHES_CACHE = 'Lockhart.Patches.Cache',
+    PATCHES_SIGNATURE = 'Lockhart.Patches.Cache.Signature',
+    USER_AGENT = 'Lockhart.UserAgent',
 
-    GH_PAGES_COMMIT_HASH = 'BetterXcloud.GhPages.CommitHash',
-    LIST_CUSTOM_TOUCH_LAYOUTS = 'BetterXcloud.GhPages.CustomTouchLayouts',
-    LIST_FORCE_NATIVE_MKB = 'BetterXcloud.GhPages.ForceNativeMkb',
-    LIST_LOCAL_CO_OP = 'BetterXcloud.GhPages.LocalCoOp',
+    GH_PAGES_COMMIT_HASH = 'Lockhart.GhPages.CommitHash',
+    LIST_CUSTOM_TOUCH_LAYOUTS = 'Lockhart.GhPages.CustomTouchLayouts',
+    LIST_FORCE_NATIVE_MKB = 'Lockhart.GhPages.ForceNativeMkb',
+    LIST_LOCAL_CO_OP = 'Lockhart.GhPages.LocalCoOp',
 }
 
 

@@ -68,7 +68,7 @@ if (window.location.pathname.includes('/auth/msa')) {
         return nativePushState.apply(this, arguments);
     }
     // Stop processing the script
-    throw new Error('[Better xCloud] Refreshing the page after logging in');
+    throw new Error('[Lockhart] Refreshing the page after logging in');
 }
 
 BxLogger.info('readyState', document.readyState);
@@ -122,7 +122,7 @@ if (isFullVersion() && BX_FLAGS.SafariWorkaround && document.readyState !== 'loa
         $secondaryAction = CE('p', false, t('settings-reloading'));
     } else {
         $secondaryAction = CE('a', {
-            href: 'https://better-xcloud.github.io/troubleshooting',
+            href: 'https://github.com/DocBobert6/Lockhart',
             target: '_blank',
         }, '🤓 ' + t('how-to-fix'));
     }
@@ -146,12 +146,12 @@ if (isFullVersion() && BX_FLAGS.SafariWorkaround && document.readyState !== 'loa
     isSafari && window.location.reload(true);
 
     // Stop processing the script
-    throw new Error('[Better xCloud] Executing workaround for Safari');
+    throw new Error('[Lockhart] Executing workaround for Safari');
 }
 
 // Make sure it only run on /play
 if (!window.location.pathname.match(/^\/[a-zA-Z]{2}-[a-zA-Z]{2}\/play/)) {
-    throw new Error('[Better xCloud] Not xCloud page');
+    throw new Error('[Lockhart] Not xCloud page');
 }
 
 
@@ -327,7 +327,7 @@ BxEventBus.Stream.on('dataChannelCreated', payload => {
     }
 
     dataChannel.addEventListener('message', async (msg: MessageEvent) => {
-        if (msg.origin === 'better-xcloud' || typeof msg.data !== 'string') {
+        if (msg.origin === 'lockhart' || typeof msg.data !== 'string') {
             return;
         }
 

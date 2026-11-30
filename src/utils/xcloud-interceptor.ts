@@ -217,7 +217,6 @@ export class XcloudInterceptor {
         overrides.inputConfiguration = overrides.inputConfiguration || {};
         overrides.inputConfiguration.enableVibration = true;
 
-        // https://github.com/redphx/better-xcloud/issues/914#issuecomment-4400078173
         if (getStreamPref(StreamPref.LOCAL_CO_OP_ENABLED)) {
             overrides.inputConfiguration.useUnreliableInput = false;
         }

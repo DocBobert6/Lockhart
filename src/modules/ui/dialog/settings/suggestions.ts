@@ -251,14 +251,14 @@ export class SuggestionsSetting {
 
             BX_FLAGS.DeviceInfo.deviceType.includes('android') && CE('a', {
                 class: 'bx-suggest-link bx-focusable',
-                href: 'https://better-xcloud.github.io/guide/android-webview-tweaks/',
+                href: 'https://github.com/DocBobert6/Lockhart',
                 target: '_blank',
                 tabindex: 0,
             }, '🤓 ' + t('how-to-improve-app-performance')),
 
             BX_FLAGS.DeviceInfo.deviceType.includes('android') && !hasRecommendedSettings && CE('a', {
                 class: 'bx-suggest-link bx-focusable',
-                href: 'https://github.com/redphx/better-xcloud-devices',
+                href: 'https://github.com/DocBobert6/Lockhart',
                 target: '_blank',
                 tabindex: 0,
             }, t('suggest-settings-link')),

@@ -1,5 +1,5 @@
 export const enum ShortcutAction {
-    BETTER_XCLOUD_SETTINGS_SHOW = 'bx.settings.show',
+    LOCKHART_SETTINGS_SHOW = 'bx.settings.show',
 
     CONTROLLER_XBOX_BUTTON_PRESS = 'controller.xbox.press',
 

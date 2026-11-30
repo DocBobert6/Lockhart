@@ -140,7 +140,7 @@ export class RemotePlayDialog extends NavigationDialog {
                 createButton({
                     icon: BxIcon.QUESTION,
                     style: ButtonStyle.GHOST | ButtonStyle.FOCUSABLE,
-                    url: 'https://better-xcloud.github.io/remote-play',
+                    url: 'https://github.com/DocBobert6/Lockhart',
                     label: t('help'),
                 }),
 

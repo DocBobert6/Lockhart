@@ -1,9 +1,9 @@
 // ==UserScript==
-// @name         Better xCloud (Lite)
-// @namespace    https://github.com/redphx
+// @name         Lockhart (Lite)
+// @namespace    https://github.com/DocBobert6
 // @version      [[VERSION]]
 // @description  Improve Xbox Cloud Gaming (xCloud) experience
-// @author       redphx
+// @author       DocBobert6
 // @license      MIT
 // @match        https://www.xbox.com/*/play*
 // @match        https://www.xbox.com/*/auth/msa?*loggedIn*

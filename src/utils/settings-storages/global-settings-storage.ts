@@ -154,7 +154,7 @@ export class GlobalSettingsStorage extends BaseSettingsStorage<GlobalPref> {
         [GlobalPref.STREAM_PREVENT_RESOLUTION_DROPS]: {
             label: t('prevent-resolution-drops'),
             default: false,
-            note: CE('a', { href: 'https://github.com/redphx/better-xcloud/issues/791', target: '_blank' }, '⚠️ ' + t('unexpected-behavior')),
+            note: CE('a', { href: 'https://github.com/DocBobert6/Lockhart/issues', target: '_blank' }, '⚠️ ' + t('unexpected-behavior')),
         },
 
         [GlobalPref.STREAM_CODEC_PROFILE]: {
@@ -362,10 +362,10 @@ export class GlobalSettingsStorage extends BaseSettingsStorage<GlobalPref> {
                 let url;
                 if (setting.unsupported) {
                     note = t('browser-unsupported-feature');
-                    url = 'https://github.com/redphx/better-xcloud/issues/206#issuecomment-1920475657';
+                    url = 'https://github.com/DocBobert6/Lockhart/issues';
                 } else {
                     note = t('mkb-disclaimer');
-                    url = 'https://better-xcloud.github.io/mouse-and-keyboard/#disclaimer';
+                    url = 'https://github.com/DocBobert6/Lockhart';
                 }
 
                 setting.unsupportedNote = () => CE('a', {

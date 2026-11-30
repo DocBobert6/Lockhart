@@ -13,7 +13,7 @@ type ShortcutActions = {
 export const SHORTCUT_ACTIONS: ShortcutActions = {
     // Script
     [t('better-xcloud')]: {
-        [ShortcutAction.BETTER_XCLOUD_SETTINGS_SHOW]: [t('settings'), t('show')],
+        [ShortcutAction.LOCKHART_SETTINGS_SHOW]: [t('settings'), t('show')],
     },
 
     // MKB

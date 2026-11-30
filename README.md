@@ -2,10 +2,7 @@
 
 Improve Xbox Cloud Gaming (xCloud) experience on [xbox.com/play](https://www.xbox.com/play). It also allows you to use Remote Play on the xCloud website.
 
-Lockhart is an Android app and a userscript. The Android app wraps xbox.com/play in a WebView and injects the Lockhart script, with custom touch controls, stream settings, and game-bar tools.
-
-> [!WARNING]
-> Lockhart is unofficial and is not affiliated with Xbox or Microsoft in any way. All Xbox logos, icons and trademarks are copyright of their respective owners. Use it at your own risk.
+Lockhart is an Android app and a userscript. The Android app wraps xbox.com/play in a WebView and injects the Lockhart script, with custom touch controls, stream settings, and game-bar tools. The app's own chrome is a hybrid shell around the WebView — Lockhart's look on the outside, Microsoft's library on the inside.
 
 **Supported platforms:**
 - Android, Android TV (including Meta Quest VR headsets): the Lockhart Android app in `android/` in this repo
@@ -21,6 +18,30 @@ Download the latest APK from [Releases](https://github.com/DocBobert6/Lockhart/r
 ### Userscript (browser)
 
 Install a userscript manager (for example Tampermonkey or Violentmonkey), then install `dist/lockhart.user.js` from [Releases](https://github.com/DocBobert6/Lockhart/releases).
+
+## The plan
+
+Build 1 is the playable baseline: the script rebranded to Lockhart, and the Android WebView wrapper with the script bundled and injected.
+
+### UI vision
+
+Series X|S base, Xbox 360 Guide, Original Xbox green — applied to Lockhart's chrome only. The library inside the WebView stays Microsoft's as-is.
+
+### Touch controls (Build 3)
+
+Full-pad default, using the script's touch controls restyled and editable. All controls movable and resizable, with a default layout plus per-game overrides in the pause menu.
+
+### Haptics (Build 4)
+
+On by default, with a touch-tuned haptics plan and a strength slider.
+
+### Script updates (Build 5)
+
+Hybrid: the script is bundled in the APK, plus an in-app update from this fork.
+
+## Status
+
+Build 1 is the playable baseline. Builds 2–5 follow in order: hybrid shell chrome (Build 2), overlay restyle and editor (Build 3), haptics (Build 4), script updater and polish (Build 5). Device testing happens after Build 2 and after Build 4.
 
 ## ⚠️ UPDATE Nov 06
 
@@ -52,6 +73,14 @@ See `android/README.md`. Requires JDK 21 and Gradle 8.13 (CI uses `gradle/action
 ## Issues
 
 Report bugs in [Issues](https://github.com/DocBobert6/Lockhart/issues).
+
+## Credits
+
+Lockhart is based on redphx/better-xcloud (MIT). Thank you to redphx and contributors. Upstream: https://github.com/redphx/better-xcloud
+
+## Disclaimers
+
+Lockhart is unofficial and is NOT affiliated with, endorsed by, or connected to Microsoft, Xbox, Xbox Cloud Gaming, redphx, or Better xCloud, or anyone else. Xbox, Xbox Cloud Gaming, Game Pass and related marks are trademarks of Microsoft / their owners. Use at your own risk.
 
 ## License
 

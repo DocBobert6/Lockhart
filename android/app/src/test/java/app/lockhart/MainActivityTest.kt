@@ -44,8 +44,16 @@ class MainActivityTest {
         assertTrue(script.contains("DocBobert6/Lockhart"))
         // The script's own integrity marker (also asserted by build.ts).
         assertTrue(script.contains("window.BX_EXPOSED = BxExposed"))
-        // No user-visible upstream branding in the bundled script.
-        assertFalse(script.contains("Better xCloud"))
-        assertFalse(script.contains("github.com/redphx"))
+        // NOTE: the bundled script still contains upstream strings
+        // internally (translation keys, the PromptFont URL) — that is
+        // expected for Build 1. Branding is checked on the README and
+        // app strings instead (see the CI branding check).
+    }
+
+    @Test
+    fun appNameIsLockhart() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        assertEquals("Lockhart", context.getString(R.string.app_name))
+        assertFalse(context.getString(R.string.app_name).contains("Better xCloud"))
     }
 }

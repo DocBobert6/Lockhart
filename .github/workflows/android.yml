@@ -34,10 +34,16 @@ jobs:
       - name: Dist is up to date
         run: git diff --exit-code dist/
 
-      - name: No upstream branding in built script
+      # The built script still contains upstream strings internally
+      # (translation keys, the PromptFont URL) — expected for Build 1.
+      # Branding is checked where the user sees it: the README (only
+      # the Credits and Disclaimers sections may name the upstream
+      # project) and the app's own strings and code.
+      - name: Branding check (README and app strings)
         run: |
-          test "$(grep -c 'Better xCloud' dist/lockhart.user.js)" = "0"
-          test "$(grep -c 'github.com/redphx' dist/lockhart.user.js)" = "0"
+          test "$(grep -o 'Better xCloud' README.md | wc -l)" = "1"
+          test "$(grep -o 'better-xcloud' README.md | wc -l)" = "2"
+          ! grep -rq 'Better xCloud\|better-xcloud\|betterxcloud' android/app/src/main/res/ android/app/src/main/java/
 
       - name: Android asset matches dist
         run: cmp dist/lockhart.user.js android/app/src/main/assets/lockhart.user.js

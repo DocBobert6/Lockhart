@@ -1,7 +1,6 @@
 package app.lockhart
 
 import android.annotation.SuppressLint
-import android.app.Activity
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
@@ -13,6 +12,7 @@ import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 
 /**
@@ -28,7 +28,7 @@ import androidx.activity.OnBackPressedCallback
  * from Microsoft's servers. This app provides no games and bypasses
  * nothing server-side.
  */
-class MainActivity : Activity() {
+class MainActivity : ComponentActivity() {
 
     companion object {
         const val PLAY_URL = "https://www.xbox.com/play"

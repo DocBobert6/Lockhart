@@ -4,12 +4,14 @@
 agp = "8.13.0"
 kotlin = "2.2.0"
 coreKtx = "1.16.0"
+activity = "1.10.1"
 robolectric = "4.14.1"
 junit = "4.13.2"
 junitExt = "1.2.1"
 
 [libraries]
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
+androidx-activity = { module = "androidx.activity:activity", version.ref = "activity" }
 junit = { module = "junit:junit", version.ref = "junit" }
 androidx-junit-ext = { module = "androidx.test.ext:junit", version.ref = "junitExt" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }

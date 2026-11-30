@@ -2,7 +2,7 @@
 
 Improve Xbox Cloud Gaming (xCloud) experience on [xbox.com/play](https://www.xbox.com/play). It also allows you to use Remote Play on the xCloud website.
 
-Lockhart is an Android app and a userscript. The Android app wraps xbox.com/play in a WebView and injects the Lockhart script, with custom touch controls, stream settings, and game-bar tools. The app's own chrome is a hybrid shell around the WebView — Lockhart's look on the outside, Microsoft's library on the inside.
+Lockhart is an Android app and a userscript. The Android app wraps xbox.com/play in a WebView and injects the Lockhart script, with custom touch controls, stream settings, and game-bar tools. The app is a plain fullscreen WebView — the script's own UI is the only UI; Lockhart's own chrome comes back last, after the overlay controls work.
 
 **Supported platforms:**
 - Android, Android TV (including Meta Quest VR headsets): the Lockhart Android app in `android/` in this repo
@@ -21,9 +21,9 @@ Install a userscript manager (for example Tampermonkey or Violentmonkey), then i
 
 ## The plan
 
-Build 2 is the hybrid shell chrome: a Series X|S-style left rail (Home / Library / Friends), top bar with search, Original Xbox green accent, and a 360 Guide overlay around the WebView — plus the injection fix, so the script now actually runs on the localized /play URLs (Build 1's URL check never matched them). Build 1 was the playable baseline.
+Build 2.1 is the Test 1 fix: the hybrid shell chrome from Build 2 is reverted (plain fullscreen WebView, the script's own UI only), and the script-timing bug is fixed — the wrapper presets the script's Safari workaround off before injecting, so its "Failed to run Lockhart" overlay never fires. Build 2 was the hybrid shell chrome plus the injection fix, so the script now actually runs on the localized /play URLs (Build 1's URL check never matched them). Build 1 was the playable baseline.
 
-### UI vision
+### UI vision (deferred to last)
 
 Series X|S base, Xbox 360 Guide, Original Xbox green — applied to Lockhart's chrome only. The library inside the WebView stays Microsoft's as-is.
 
@@ -41,7 +41,7 @@ Hybrid: the script is bundled in the APK, plus an in-app update from this fork.
 
 ## Status
 
-Build 2 is the hybrid shell chrome, including the injection fix (the script now runs on localized /play URLs — Build 1's check never matched them). Builds 3–5 follow in order: overlay restyle and editor (Build 3), haptics (Build 4), script updater and polish (Build 5). Device testing happens after Build 2 and after Build 4.
+Build 2.1 is the Test 1 fix (shell reverted, script timing fixed, new green-L icon). Next is the overlay restyle and editor, then haptics, then the script updater and polish — with the custom UI shell coming last. Device re-testing of 2.1 happens before the overlay work.
 
 ## ⚠️ UPDATE Nov 06
 
@@ -61,7 +61,7 @@ Requires [Bun](https://bun.sh):
 
 ```sh
 bun install
-bun build.ts --version 0.1.0-build2 --variant full --pretty --meta
+bun build.ts --version 0.1.0-build2.1 --variant full --pretty --meta
 ```
 
 The built script lands in `dist/lockhart.user.js`.

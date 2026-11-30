@@ -174,3 +174,7 @@ out
 
 # Finder (MacOS) folder config
 .DS_Store
+
+# Local icon staging (master artwork + staged PNGs); the shipped
+# icons live in android/app/src/main/res. Not part of the repo.
+icons/

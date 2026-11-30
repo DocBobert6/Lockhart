@@ -4,7 +4,4 @@
     <color name="lockhart_green">#107C10</color>
     <color name="lockhart_background">#000000</color>
     <color name="lockhart_text">#FFFFFF</color>
-    <!-- Chrome panels (rail, top bar, Guide, toast) sit just above black. -->
-    <color name="lockhart_panel">#FF0E0E0E</color>
-    <color name="lockhart_selected">#FF1E1E1E</color>
 </resources>

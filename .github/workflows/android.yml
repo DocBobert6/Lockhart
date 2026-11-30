@@ -2,7 +2,7 @@ name: Android CI
 
 on:
   push:
-    branches: ["main", "build1", "build2"]
+    branches: ["main", "build1", "build2", "fix/script-timing"]
   pull_request:
     branches: ["main"]
 
@@ -27,9 +27,9 @@ jobs:
       # the real one. A genuine source error fails both runs.
       - name: Build script
         run: |
-          bun build.ts --version 0.1.0-build2 --variant full --meta || true
-          bun build.ts --version 0.1.0-build2 --variant full --pretty --meta
-          bun build.ts --version 0.1.0-build2 --variant full --meta
+          bun build.ts --version 0.1.0-build2.1 --variant full --meta || true
+          bun build.ts --version 0.1.0-build2.1 --variant full --pretty --meta
+          bun build.ts --version 0.1.0-build2.1 --variant full --meta
 
       - name: Dist is up to date
         run: git diff --exit-code dist/

@@ -2,6 +2,7 @@ import { BxEvent } from "@utils/bx-event";
 import { LoadingScreen } from "@modules/loading-screen";
 import { BxEventBus } from "./bx-event-bus";
 import { NavigationDialogManager } from "@/modules/ui/dialog/navigation-dialog";
+import { HeaderSection } from "@/modules/ui/header";
 
 export function patchHistoryMethod(type: 'pushState' | 'replaceState') {
     const orig = window.history[type];
@@ -25,6 +26,13 @@ export function onHistoryChanged(e: PopStateEvent) {
 
     // Hide Navigation dialog
     NavigationDialogManager.getInstance().hide();
+
+    // In-app navigation rebuilds the header (Build 3.2): a
+    // re-mounted header drops the script's appended buttons
+    // wrapper, and the mount-only useEffect does not re-fire —
+    // so re-check (and re-append) on every history change.
+    // checkHeader() is idempotent when already attached.
+    HeaderSection.getInstance().checkHeader('history');
 
     LoadingScreen.reset();
     BxEventBus.Stream.emit('state.stopped', {});

@@ -21,7 +21,13 @@ export class StreamSettingsStorage extends BaseSettingsStorage<StreamPref> {
         [StreamPref.DEVICE_VIBRATION_MODE]: {
             requiredVariants: 'full',
             label: t('device-vibration'),
-            default: DeviceVibrationMode.OFF,
+            // Lockhart Build 3.2: ON by default. The upstream
+            // default was OFF, which left game rumble passthrough
+            // dead on a fresh install — against the locked
+            // haptics plan (rumble passthrough ON by default,
+            // capped at 60% of the strength slider) and Robert's
+            // standing requirement that haptics be on by default.
+            default: DeviceVibrationMode.ON,
             options: {
                 [DeviceVibrationMode.OFF]: t('off'),
                 [DeviceVibrationMode.ON]: t('on'),

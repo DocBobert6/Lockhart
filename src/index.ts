@@ -483,6 +483,12 @@ function main() {
         // element and run checkHeader() when it appears.
         HeaderSection.watchHeader();
 
+        // Persistent re-append watcher (Build 3.2): a one-shot
+        // append is not enough — a React re-render of the header
+        // wipes the script's wrapper and nothing puts it back
+        // (Test 3: button showed ~1s, then gone forever).
+        HeaderSection.getInstance().startAttachmentWatcher();
+
         // Free-tier session timer (Build 3.1): watch for the
         // pre-roll ad break that marks a free ad-supported
         // session. No ads seen, no warning — ever.

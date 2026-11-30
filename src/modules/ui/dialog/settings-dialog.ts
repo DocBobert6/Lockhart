@@ -29,6 +29,7 @@ import { BxEventBus } from "@/utils/bx-event-bus";
 import { getGlobalPref, getPrefInfo, getStreamPref, isStreamPref, setGlobalPref, STORAGE } from "@/utils/pref-utils";
 import { SettingsManager } from "@/modules/settings-manager";
 import { HapticsDriver } from "@/modules/haptics-driver";
+import { headerAttachStats } from "../header-attachment";
 import { HapticsEngine } from "@/modules/haptics-engine";
 
 
@@ -579,6 +580,18 @@ export class SettingsDialog extends NavigationDialog {
                 class: 'bx-settings-note',
                 style: 'font-size:.85rem;opacity:.75;word-break:break-word;',
             }, `${t('haptics-probe')}: ${probe}`));
+
+            // Build 3.2 header attachment proof: how many times
+            // the settings button was (re-)appended to the page
+            // header, and when it was last seen missing. If the
+            // count climbs, the page keeps wiping the button and
+            // the watcher is keeping up; if it stays at 1 and
+            // the button is gone, the watcher itself is suspect.
+            const attach = headerAttachStats.getStats();
+            $parent.appendChild(CE('div', {
+                class: 'bx-settings-note',
+                style: 'font-size:.85rem;opacity:.75;word-break:break-word;',
+            }, `Header button: attached ${attach.attachCount}×${attach.lastRemovedAt !== null ? `, last wiped ${new Date(attach.lastRemovedAt).toLocaleTimeString()}` : ', never wiped'}`));
         }],
     }] : [];
 

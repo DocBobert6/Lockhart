@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Lockhart
 // @namespace    https://github.com/DocBobert6
-// @version      0.1.0-build3.1
+// @version      0.1.0-build3.2
 // @description  Improve Xbox Cloud Gaming (xCloud) experience
 // @author       DocBobert6
 // @license      MIT
@@ -195,7 +195,7 @@ class UserAgent {
   });
  }
 }
-var SCRIPT_VERSION = "0.1.0-build3.1", SCRIPT_VARIANT = "full", AppInterface = window.AppInterface;
+var SCRIPT_VERSION = "0.1.0-build3.2", SCRIPT_VARIANT = "full", AppInterface = window.AppInterface;
 UserAgent.init();
 var userAgent = window.navigator.userAgent.toLowerCase(), isTv = userAgent.includes("smart-tv") || userAgent.includes("smarttv") || /\baft.*\b/.test(userAgent), isVr = window.navigator.userAgent.includes("VR") && window.navigator.userAgent.includes("OculusBrowser"), browserHasTouchSupport = "ontouchstart" in window || navigator.maxTouchPoints > 0, userAgentHasTouchSupport = !isTv && !isVr && browserHasTouchSupport, STATES = {
  supportedRegion: !0,
@@ -2315,7 +2315,7 @@ class StreamSettingsStorage extends BaseSettingsStorage {
   "deviceVibration.mode": {
    requiredVariants: "full",
    label: t("device-vibration"),
-   default: "off",
+   default: "on",
    options: {
     off: t("off"),
     on: t("on"),
@@ -7685,6 +7685,32 @@ class HapticsDriver {
   }
  }
 }
+function resolveHeaderLabel(regionShortName, fallback) {
+ if (regionShortName) return { label: regionShortName, source: "region" };
+ return { label: fallback, source: "fallback" };
+}
+class HeaderAttachmentTracker {
+ attachCount = 0;
+ lastRemovedAt = null;
+ lastReason = null;
+ needsReappend(isConnected, containedInHeader) {
+  return !isConnected || !containedInHeader;
+ }
+ recordDetectedMissing(now) {
+  this.lastRemovedAt = now;
+ }
+ recordAppend(reason) {
+  this.attachCount++, this.lastReason = reason;
+ }
+ getStats() {
+  return {
+   attachCount: this.attachCount,
+   lastRemovedAt: this.lastRemovedAt,
+   lastReason: this.lastReason
+  };
+ }
+}
+var headerAttachStats = new HeaderAttachmentTracker;
 class SettingsDialog extends NavigationDialog {
  static instance;
  static getInstance = () => SettingsDialog.instance ?? (SettingsDialog.instance = new SettingsDialog);
@@ -8065,6 +8091,11 @@ class SettingsDialog extends NavigationDialog {
       class: "bx-settings-note",
       style: "font-size:.85rem;opacity:.75;word-break:break-word;"
      }, `${t("haptics-probe")}: ${probe}`));
+     let attach = headerAttachStats.getStats();
+     $parent.appendChild(CE("div", {
+      class: "bx-settings-note",
+      style: "font-size:.85rem;opacity:.75;word-break:break-word;"
+     }, `Header button: attached ${attach.attachCount}×${attach.lastRemovedAt !== null ? `, last wiped ${new Date(attach.lastRemovedAt).toLocaleTimeString()}` : ", never wiped"}`));
     }
    ]
   }
@@ -9114,10 +9145,12 @@ class HeaderSection {
  static instance;
  static getInstance = () => HeaderSection.instance ?? (HeaderSection.instance = new HeaderSection);
  LOG_TAG = "HeaderSection";
+ static HEADER_SELECTOR = "#gamepass-root header[class^=Header-module__header]";
  $btnRemotePlay;
  $btnSettings;
  $buttonsWrapper;
  visibility = new HeaderButtonVisibility;
+ attachmentObserver = null;
  constructor() {
   BxLogger.info(this.LOG_TAG, "constructor()"), this.$btnRemotePlay = createButton({
    classes: ["bx-header-remote-play-button", "bx-gone"],
@@ -9134,7 +9167,9 @@ class HeaderSection {
   });
   this.$buttonsWrapper = CE("div", !1, !getGlobalPref("block.features").includes("remote-play") ? this.$btnRemotePlay : null, this.$btnSettings), BxEventBus.Script.on("xcloud.server", ({ status }) => {
    if (status === "ready") {
-    STATES.isSignedIn = !0, $btnSettings.querySelector("span").textContent = getPreferredServerRegion(!0) || t("better-xcloud");
+    STATES.isSignedIn = !0;
+    let { label, source } = resolveHeaderLabel(getPreferredServerRegion(!0), t("better-xcloud"));
+    $btnSettings.querySelector("span").textContent = label, BxLogger.info(this.LOG_TAG, "settings button label synced (xcloud.server ready, label source: " + source + ")");
     let PREF_LATEST_VERSION = getGlobalPref("version.latest");
     if (!SCRIPT_VERSION.includes("beta") && PREF_LATEST_VERSION && PREF_LATEST_VERSION !== SCRIPT_VERSION) $btnSettings.setAttribute("data-update-available", "true");
    } else if (status === "error") Toast.show(t("server-list-error"), "❌", { instant: !0 });
@@ -9146,11 +9181,12 @@ class HeaderSection {
  }
  syncSettingsButtonFromState() {
   if (this.visibility.onHeaderBuilt(isLoginResolved(STATES.gsToken, STATES.serverRegions)), !this.visibility.isShown) return;
-  this.$btnSettings.querySelector("span").textContent = getPreferredServerRegion(!0) || t("better-xcloud"), this.$btnSettings.classList.remove("bx-gone"), BxLogger.info(this.LOG_TAG, "settings button shown from state (login already resolved)");
+  let { label, source } = resolveHeaderLabel(getPreferredServerRegion(!0), t("better-xcloud"));
+  this.$btnSettings.querySelector("span").textContent = label, this.$btnSettings.classList.remove("bx-gone"), BxLogger.info(this.LOG_TAG, "settings button shown from state (login already resolved, label source: " + source + ")");
  }
  static watchHeader() {
-  let tryCheck = () => {
-   if (document.querySelector("#gamepass-root header[class^=Header-module__header]")) return BxLogger.info("HeaderSection", "header found by fallback watcher"), HeaderSection.getInstance().checkHeader(), !0;
+  let selector = HeaderSection.HEADER_SELECTOR, tryCheck = () => {
+   if (document.querySelector(selector)) return BxLogger.info("HeaderSection", "header found by fallback watcher"), HeaderSection.getInstance().checkHeader("first"), !0;
    return !1;
   };
   if (tryCheck()) return;
@@ -9160,15 +9196,35 @@ class HeaderSection {
    }
   }, 500);
  }
- checkHeader = () => {
-  let $header = document.querySelector("#gamepass-root header[class^=Header-module__header]");
+ startAttachmentWatcher() {
+  if (this.attachmentObserver || typeof MutationObserver > "u") return;
+  let observer = new MutationObserver(() => {
+   if (STATES.isPlaying) return;
+   let $header = document.querySelector(HeaderSection.HEADER_SELECTOR), containedInHeader = !!$header && $header.contains(this.$buttonsWrapper);
+   if (!headerAttachStats.needsReappend(this.$buttonsWrapper.isConnected, containedInHeader)) return;
+   headerAttachStats.recordDetectedMissing(Date.now()), BxLogger.info(this.LOG_TAG, "header attachment watcher: wrapper missing after re-render, re-appending"), this.checkHeader("observer");
+  }), $root = document.querySelector("#gamepass-root") ?? document.documentElement;
+  observer.observe($root, { childList: !0, subtree: !0 }), this.attachmentObserver = observer, BxLogger.info(this.LOG_TAG, "header attachment watcher started");
+ }
+ checkHeader = (reason = "first") => {
+  let $header = document.querySelector(HeaderSection.HEADER_SELECTOR);
   if (!$header) {
    BxLogger.info(this.LOG_TAG, "checkHeader: no header element yet");
    return;
   }
   let $target = $header.querySelector("div[class*=EdgewaterHeader-module__rightSectionSpacing], div[class*=RemotePlayHeader-module__rightSectionSpacing]");
   if (!$target) $target = document.querySelector("div[class^=UnsupportedMarketPage-module__buttons]");
-  if ($target?.appendChild(this.$buttonsWrapper), BxLogger.info(this.LOG_TAG, "checkHeader: settings button appended to header"), this.syncSettingsButtonFromState(), !STATES.isSignedIn) BxEventBus.Script.emit("xcloud.server", { status: "signed-out" });
+  if (!$target) {
+   BxLogger.info(this.LOG_TAG, "checkHeader: no header target element yet");
+   return;
+  }
+  if (this.$buttonsWrapper.isConnected && $target.contains(this.$buttonsWrapper)) {
+   this.syncSettingsButtonFromState();
+   return;
+  }
+  $target.appendChild(this.$buttonsWrapper), headerAttachStats.recordAppend(reason);
+  let stats = headerAttachStats.getStats();
+  if (BxLogger.info(this.LOG_TAG, "checkHeader: settings button appended to header (reason: " + reason + ", attach #" + stats.attachCount + ")"), this.syncSettingsButtonFromState(), !STATES.isSignedIn) BxEventBus.Script.emit("xcloud.server", { status: "signed-out" });
  };
  showRemotePlayButton() {
   this.$btnRemotePlay?.classList.remove("bx-gone");
@@ -9998,7 +10054,7 @@ function patchHistoryMethod(type) {
 }
 function onHistoryChanged(e) {
  if (e && e.arguments && e.arguments[0] && e.arguments[0].origin === "lockhart") return;
- NavigationDialogManager.getInstance().hide(), LoadingScreen.reset(), BxEventBus.Stream.emit("state.stopped", {});
+ NavigationDialogManager.getInstance().hide(), HeaderSection.getInstance().checkHeader("history"), LoadingScreen.reset(), BxEventBus.Stream.emit("state.stopped", {});
 }
 function setCodecPreferences(sdp, preferredCodec) {
  let h264Pattern = /a=fmtp:(\d+).*profile-level-id=([0-9a-f]{6})/g, profilePrefix = preferredCodec === "high" ? "4d" : preferredCodec === "low" ? "420" : "42e", preferredCodecIds = [], matches = sdp.matchAll(h264Pattern) || [];
@@ -11548,7 +11604,7 @@ function main() {
   BX_FLAGS.ForceNativeMkbTitles.push(...customList);
  }
  if (StreamSettings.setup(), patchRtcPeerConnection(), patchRtcCodecs(), interceptHttpRequests(), patchVideoApi(), patchCanvasContext(), AppInterface && patchPointerLockApi(), getGlobalPref("audio.volume.booster.enabled") && patchAudioContext(), getGlobalPref("block.tracking")) patchMeControl(), disableAdobeAudienceManager();
- if (addCss(), StreamStatsCollector.setupEvents(), StreamBadges.setupEvents(), StreamStats.setupEvents(), WebGPUPlayer.prepare(), STATES.userAgent.capabilities.touch && TouchController.updateCustomList(), DeviceVibrationManager.getInstance(), BX_FLAGS.CheckForUpdate && checkForUpdate(), Patcher.init(), disablePwa(), HeaderSection.watchHeader(), FreeSessionTimer.getInstance().startAdWatch(), getGlobalPref("touchController.mode") === "all") TouchController.setup();
+ if (addCss(), StreamStatsCollector.setupEvents(), StreamBadges.setupEvents(), StreamStats.setupEvents(), WebGPUPlayer.prepare(), STATES.userAgent.capabilities.touch && TouchController.updateCustomList(), DeviceVibrationManager.getInstance(), BX_FLAGS.CheckForUpdate && checkForUpdate(), Patcher.init(), disablePwa(), HeaderSection.watchHeader(), HeaderSection.getInstance().startAttachmentWatcher(), FreeSessionTimer.getInstance().startAdWatch(), getGlobalPref("touchController.mode") === "all") TouchController.setup();
  if (AppInterface && (getGlobalPref("mkb.enabled") || getGlobalPref("nativeMkb.mode") === "on")) STATES.pointerServerPort = AppInterface.startPointerServer() || 9269, BxLogger.info("startPointerServer", "Port", STATES.pointerServerPort.toString());
  if (getGlobalPref("ui.gameCard.waitTime.show") && GameTile.setup(), EmulatedMkbHandler.setupEvents(), getGlobalPref("ui.controllerStatus.show")) window.addEventListener("gamepadconnected", (e) => showGamepadToast(e.gamepad)), window.addEventListener("gamepaddisconnected", (e) => showGamepadToast(e.gamepad));
 }

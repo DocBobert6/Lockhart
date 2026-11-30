@@ -43,7 +43,7 @@ import androidx.activity.OnBackPressedCallback
  * evaluateJavascript never ran: the script's header UI (server
  * region badge, stream/settings icon) was absent. The check now
  * matches the script's own @match
- * (https://www.xbox.com/*/play*, .../auth/msa?*loggedIn*),
+ * (https://www.xbox.com/<locale>/play*, .../auth/msa?*loggedIn*),
  * including the bare /play URL before the site redirects to a
  * locale. Injection also moved earlier: Build 1 injected only on
  * onPageFinished, far too late for a @run-at document-start

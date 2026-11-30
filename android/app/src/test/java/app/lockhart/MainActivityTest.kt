@@ -39,7 +39,8 @@ class MainActivityTest {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val script = context.assets.open(MainActivity.SCRIPT_ASSET)
             .bufferedReader().use { it.readText() }
-        assertTrue(script.contains("@name Lockhart"))
+        // Header line is aligned: "// @name         Lockhart".
+        assertTrue(script.contains("// @name         Lockhart"))
         assertTrue(script.contains("DocBobert6/Lockhart"))
         // The script's own integrity marker (also asserted by build.ts).
         assertTrue(script.contains("window.BX_EXPOSED = BxExposed"))

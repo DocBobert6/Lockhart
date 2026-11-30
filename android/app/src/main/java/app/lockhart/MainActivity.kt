@@ -55,11 +55,15 @@ class MainActivity : ComponentActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setFullscreen(true)
 
         val webView = WebView(this)
         this.webView = webView
         setContentView(webView)
+        // After setContentView only: window.insetsController needs the
+        // decor view to exist — calling it before crashes with an NPE
+        // inside PhoneWindow.getInsetsController (caught by the
+        // Robolectric startup test on Build 1).
+        setFullscreen(true)
 
         script = try {
             assets.open(SCRIPT_ASSET).bufferedReader().use { it.readText() }

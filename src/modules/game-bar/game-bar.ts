@@ -15,6 +15,7 @@ import { BxLogger } from "@/utils/bx-logger";
 import { GameBarPosition, TouchControllerMode } from "@/enums/pref-values";
 import { BxEventBus } from "@/utils/bx-event-bus";
 import { getGlobalPref } from "@/utils/pref-utils";
+import { SettingsAction } from "./settings-action";
 
 
 export class GameBar {
@@ -56,6 +57,7 @@ export class GameBar {
 
         this.actions = [
             new ScreenshotAction(),
+            new SettingsAction(),
             ...(STATES.userAgent.capabilities.touch && (getGlobalPref(GlobalPref.TOUCH_CONTROLLER_MODE) !== TouchControllerMode.OFF) ? [new TouchControlAction(), new TouchLayoutEditorAction()] : []),
             new SpeakerAction(),
             new RendererAction(),

@@ -21,6 +21,16 @@ if (window.BX_EXPOSED.disableGamepadPolling) {
 
 const currentGamepad = $gamepadVar$;
 
+// Lockhart haptics (Build 3.1): feed the gamepad the client
+// itself polls — touch controls included — into the haptics
+// driver. Polling navigator.getGamepads() alone never sees the
+// touch pad (Test 2), so the Build 3 driver stayed silent. This
+// runs in the client's input hot loop: never throw, never block.
+try {
+    const feed = window.BX_EXPOSED.hapticsFeedGamepad;
+    feed && feed(currentGamepad);
+} catch (e) {}
+
 const btnHome = currentGamepad.buttons[16];
 // Controller shortcuts
 if (btnHome) {

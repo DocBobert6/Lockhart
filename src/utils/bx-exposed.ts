@@ -14,6 +14,8 @@ import { BxEventBus } from "./bx-event-bus";
 import { FeatureGates } from "./feature-gates";
 import { getGlobalPref } from "./pref-utils";
 import { LocalCoOpManager } from "./local-co-op-manager";
+import { HapticsDriver } from "@modules/haptics-driver";
+import { HapticsEngine } from "@modules/haptics-engine";
 
 export enum SupportedInputType {
     CONTROLLER = 'Controller',
@@ -204,6 +206,29 @@ export const BxExposed = {
 
     handleControllerShortcut: isFullVersion() ? ControllerShortcut.handle : () => {},
     resetControllerShortcut: isFullVersion() ? ControllerShortcut.reset : () => {},
+
+    /**
+     * Lockhart haptics (Build 3.1): the client's pollGamepads
+     * patch calls this with the exact gamepad the client is
+     * polling (touch controls included) — the input source the
+     * Build 3 navigator.getGamepads() poller never saw.
+     */
+    hapticsFeedGamepad: (gamepad: Gamepad) => {
+        HapticsDriver.getInstance().feedGamepad(gamepad, 'patch');
+    },
+
+    /** Lockhart haptics probe (Build 3.1): counters + gamepad ids. */
+    hapticsProbe: () => HapticsDriver.getInstance().getProbe(),
+
+    /**
+     * Lockhart haptics test buzz (Build 3.1): plays one firm
+     * click straight through the engine, proving the vibration
+     * backend works independent of any input source. Honours
+     * the master switch + strength like any other haptic.
+     */
+    hapticsTestBuzz: () => {
+        HapticsEngine.getInstance().play([18]);
+    },
 
     overrideSettings: {
         Tv_settings: {

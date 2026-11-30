@@ -13,6 +13,7 @@ import { BxLogger } from "@/utils/bx-logger";
 import { BxEventBus } from "@/utils/bx-event-bus";
 import { BlockFeature } from "@/enums/pref-values";
 import { Toast } from "@/utils/toast";
+import { HeaderButtonVisibility, isLoginResolved } from "./header-visibility";
 
 export class HeaderSection {
     private static instance: HeaderSection;
@@ -22,6 +23,7 @@ export class HeaderSection {
     private $btnRemotePlay: HTMLElement | null;
     private $btnSettings: HTMLElement;
     private $buttonsWrapper: HTMLElement;
+    private visibility = new HeaderButtonVisibility();
 
     constructor() {
         BxLogger.info(this.LOG_TAG, 'constructor()');
@@ -73,13 +75,71 @@ export class HeaderSection {
                 }
             }
 
+            this.visibility.onServerEvent();
             $btnSettings.classList.remove('bx-gone');
+            BxLogger.info(this.LOG_TAG, 'settings button shown (xcloud.server event: ' + status + ')');
         });
+
+        // State-driven sync (Build 3.1): the 'ready' event fires
+        // during login, before this header is built to hear it,
+        // and the bus has no replay — so a listen-only button
+        // stayed hidden forever (Test 2). If login already
+        // resolved, show the button now.
+        this.syncSettingsButtonFromState();
+    }
+
+    /**
+     * Show the settings button from current state, not from a
+     * future event: if login already resolved (server list
+     * fetched), unhide now and label it with the server region.
+     */
+    private syncSettingsButtonFromState() {
+        this.visibility.onHeaderBuilt(isLoginResolved(STATES.gsToken, STATES.serverRegions));
+        if (!this.visibility.isShown) {
+            return;
+        }
+        this.$btnSettings.querySelector('span')!.textContent = getPreferredServerRegion(true) || t('better-xcloud');
+        this.$btnSettings.classList.remove('bx-gone');
+        BxLogger.info(this.LOG_TAG, 'settings button shown from state (login already resolved)');
+    }
+
+    /**
+     * Fallback for a missed header patch (Build 3.1): if
+     * `ui.header.rendered` never fires (injectHeaderUseEffect
+     * found no match in the header chunk), poll for the header
+     * element and run checkHeader() when it appears. Started
+     * from main(); stops after the first hit or 60s.
+     */
+    static watchHeader() {
+        const LOG_TAG = 'HeaderSection';
+        const selector = '#gamepass-root header[class^=Header-module__header]';
+        const tryCheck = () => {
+            if (document.querySelector(selector)) {
+                BxLogger.info(LOG_TAG, 'header found by fallback watcher');
+                HeaderSection.getInstance().checkHeader();
+                return true;
+            }
+            return false;
+        };
+        if (tryCheck()) {
+            return;
+        }
+        let elapsed = 0;
+        const id = window.setInterval(() => {
+            elapsed += 500;
+            if (tryCheck() || elapsed >= 60000) {
+                window.clearInterval(id);
+                if (elapsed >= 60000) {
+                    BxLogger.info(LOG_TAG, 'header fallback watcher stopped (header never appeared)');
+                }
+            }
+        }, 500);
     }
 
     checkHeader = () => {
         const $header = document.querySelector('#gamepass-root header[class^=Header-module__header]');
         if (!$header) {
+            BxLogger.info(this.LOG_TAG, 'checkHeader: no header element yet');
             return;
         }
 
@@ -90,6 +150,11 @@ export class HeaderSection {
 
         // Add the Settings button to the web page
         $target?.appendChild(this.$buttonsWrapper);
+        BxLogger.info(this.LOG_TAG, 'checkHeader: settings button appended to header');
+
+        // A re-rendered header must not wait for an event that
+        // already fired — sync from state (see constructor).
+        this.syncSettingsButtonFromState();
 
         if (!STATES.isSignedIn) {
             BxEventBus.Script.emit('xcloud.server', { status: 'signed-out' });

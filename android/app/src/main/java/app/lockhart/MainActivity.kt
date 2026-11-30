@@ -6,57 +6,63 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
-import android.view.KeyEvent
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
-import android.view.inputmethod.EditorInfo
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.widget.Button
-import android.widget.EditText
-import android.widget.ImageButton
-import android.widget.LinearLayout
-import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 
 /**
- * Lockhart Build 2 — hybrid shell chrome + fixed script injection.
+ * Lockhart Build 2.1 — plain WebView, script timing fixed.
  *
- * A Series X|S-style shell (narrow left rail: Home / Library /
- * Friends; top bar with search; Original Xbox green accent; 360
- * Guide overlay) around a fullscreen WebView over
- * https://www.xbox.com/play, with the bundled Lockhart userscript
- * injected. The library itself is NOT restyled or rebuilt — it is
- * Microsoft's site inside the WebView, untouched. No overlay
- * restyle, no haptics, no updater yet — those are Builds 3–5.
+ * No shell chrome: Build 2's hybrid shell (left rail, top bar,
+ * 360 Guide overlay) was reverted on Robert's word after Test 1.
+ * The app is a plain fullscreen WebView over
+ * https://www.xbox.com/play with the bundled Lockhart userscript
+ * injected, and the script's own UI (header, settings button,
+ * stream menu) is the only UI. No overlay restyle, no haptics,
+ * no updater yet — those follow in order, UI shell last.
  *
- * INJECTION FIX (Build 1 bug, proved by Robert's screenshots):
- * Build 1's injectScript() stripped "https://www.xbox.com/" and
- * required the rest to start with "play" or "auth/msa" — but the
- * real URL is localized (https://www.xbox.com/en-US/play), so the
- * path is "en-US/play", both checks failed, and
- * evaluateJavascript never ran: the script's header UI (server
- * region badge, stream/settings icon) was absent. The check now
- * matches the script's own @match
- * (https://www.xbox.com/<locale>/play*, .../auth/msa?*loggedIn*),
- * including the bare /play URL before the site redirects to a
- * locale. Injection also moved earlier: Build 1 injected only on
- * onPageFinished, far too late for a @run-at document-start
- * script whose early hooks (fetch patching, preload-state
- * modification) must run before the SPA bootstraps. WebView has
- * no true document-start hook; the earliest reliable hook is
- * onPageCommitVisible (the new document has committed, so
- * evaluateJavascript runs in the new document), with
- * onPageFinished kept as a safety net. onPageStarted is NOT used
- * for injection — it fires while the old document is still
- * current, so an evaluation there would run the script against
- * the page being left. A per-navigation guard (injectedForUrl)
- * keeps exactly one injection per document.
+ * INJECTION FIX, kept from Build 2 (Build 1 bug, proved by
+ * Robert's screenshots): Build 1's injectScript stripped
+ * "https://www.xbox.com/" and required the rest to start with
+ * "play" or "auth/msa" — but the real URL is localized
+ * (https://www.xbox.com/en-US/play), so the path is
+ * "en-US/play", both checks failed, and evaluateJavascript never
+ * ran. The check now matches the script's own match pattern
+ * (locale-prefixed play URLs and auth/msa with loggedIn),
+ * including the bare play URL before the site redirects to a
+ * locale.
+ *
+ * TIMING FIX (Test 1 failure, proved by Robert's screenshots):
+ * the script DID run in Build 2 — the green settings button was
+ * visible — but it showed its own "Failed to run Lockhart"
+ * overlay. The script must run at document-start: its guard runs
+ * when the full version is loaded with the Safari workaround on
+ * and the document is no longer loading, and then it stops the
+ * page and shows the overlay. A WebView has no true
+ * document-start hook, and injection at commit-visible or
+ * page-finished is always past loading, so the guard would fire
+ * on every load. The fix is in the wrapper, not the script: the
+ * injected payload presets window.BX_FLAGS with
+ * SafariWorkaround false before the script reads it, so the
+ * guard never fires in our WebView. The preset is inserted
+ * right after the script's leading "use strict" directive, so
+ * strict mode is preserved and the flag is set before the
+ * script's own flag merge reads window.BX_FLAGS. Injection
+ * itself still happens at onPageCommitVisible (the new document
+ * has committed, so evaluateJavascript runs in the new
+ * document), with onPageFinished kept as a safety net.
+ * onPageStarted is NOT used for injection — it fires while the
+ * old document is still current, so an evaluation there would
+ * run the script against the page being left. A
+ * per-navigation guard (injectedForUrl) keeps exactly one
+ * injection per document.
  *
  * Sign-in is Microsoft's own flow inside the WebView; games
  * stream from Microsoft's servers. This app provides no games
@@ -78,17 +84,25 @@ class MainActivity : ComponentActivity() {
             "https://play.xbox.com/migration/clear?=returnUrl=https://www.xbox.com/play"
         private const val TAG = "Lockhart"
 
+        // Preset evaluated before the bundled script reads its
+        // flags: our WebView is Chromium, not Safari, and it can
+        // never inject at document-start, so the script's Safari
+        // workaround guard (which fires whenever the document is
+        // no longer loading) must be off, or the script stops the
+        // page and shows its "Failed to run" overlay on every load.
+        const val FLAGS_PRESET = "window.BX_FLAGS = {SafariWorkaround:false};"
+
         // One path segment that looks like a locale (en-US, en-GB,
-        // fr-FR, pt-BR, zh-Hant, ...), per the script's @match "*".
+        // fr-FR, pt-BR, zh-Hant, ...), per the script's match "*".
         private val LOCALE_SEGMENT = Regex("^[a-z]{2,3}(-[A-Za-z]{2,4})?$")
 
         /**
-         * Matches the bundled script's @match, plus the bare /play
-         * URL before the site redirects to a locale:
+         * Matches the bundled script's match pattern, plus the bare
+         * play URL before the site redirects to a locale:
          * - https://www.xbox.com/play... (any sub-path)
          * - https://www.xbox.com/<locale>/play...
          * - https://www.xbox.com/auth/msa?...loggedIn... (bare or
-         *   locale-prefixed, per @match .../auth/msa?*loggedIn*)
+         *   locale-prefixed)
          * Nothing else — in particular not the site home, game
          * lists, or other hosts.
          */
@@ -117,43 +131,26 @@ class MainActivity : ComponentActivity() {
             return false
         }
 
-        private fun jsString(value: String): String =
-            value.replace("\\", "\\\\").replace("'", "\\'")
-
         /**
-         * Clicks the site's own navigation entry for [label] (Home,
-         * Library, Friends, Achievements, Settings): the first link
-         * or button whose visible text or aria-label starts with the
-         * label. Returns true when something was clicked. The site's
-         * library is never rebuilt — the shell drives the site's own
-         * navigation.
+         * The JS actually injected: the bundled script with the
+         * SafariWorkaround flag preset inserted right after its
+         * leading "use strict" directive (or prepended if the
+         * directive is absent), so the flag is set before the
+         * script's own flag merge reads window.BX_FLAGS, and
+         * strict mode is preserved. A single evaluation keeps the
+         * order deterministic — no reliance on two evaluations
+         * landing in order.
          */
-        fun sectionClickScript(label: String): String {
-            val want = jsString(label)
-            return """(function(){var want='${want}'.toLowerCase();
-var els=document.querySelectorAll('a,button,[role="button"],[role="link"]');
-for(var i=0;i<els.length;i++){var el=els[i];
-var t=(el.textContent||'').replace(/\s+/g,' ').trim().toLowerCase();
-var a=(el.getAttribute('aria-label')||'').trim().toLowerCase();
-if(t===want||a===want||t.indexOf(want)===0){el.click();return true;}}
-return false;})()"""
-        }
-
-        /**
-         * Types [query] into the site's search box (React-aware:
-         * native value setter + input event) and presses Enter.
-         * Returns true when a search box was found.
-         */
-        fun searchScript(query: String): String {
-            val q = jsString(query)
-            return """(function(){var q='${q}';
-var el=document.querySelector('input[type="search"],input[aria-label*="Search" i],input[placeholder*="Search" i]');
-if(!el){return false;}
-var setter=Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set;
-setter.call(el,q);
-el.dispatchEvent(new Event('input',{bubbles:true}));
-el.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
-el.focus();return true;})()"""
+        fun injectionPayload(script: String): String {
+            val marker = "\"use strict\";"
+            val idx = script.indexOf(marker)
+            return if (idx >= 0) {
+                val end = idx + marker.length
+                script.substring(0, end) + "\n" + FLAGS_PRESET +
+                    script.substring(end)
+            } else {
+                FLAGS_PRESET + "\n" + script
+            }
         }
     }
 
@@ -168,29 +165,14 @@ el.focus();return true;})()"""
     // commit-visible hook and the finished fallback inject exactly
     // once per page load. Reset on every new navigation.
     private var injectedForUrl: String? = null
-    private var pendingSection: String? = null
-    private var pendingSearch: String? = null
-
-    private lateinit var shellChrome: LinearLayout
-    private lateinit var guideOverlay: View
-    private lateinit var achievementToast: LinearLayout
-    private lateinit var toastTitle: TextView
-    private lateinit var toastSubtitle: TextView
-    private val hideToastRunnable = Runnable { achievementToast.visibility = View.GONE }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)
 
-        shellChrome = findViewById(R.id.shellChrome)
-        guideOverlay = findViewById(R.id.guideOverlay)
-        achievementToast = findViewById(R.id.achievementToast)
-        toastTitle = findViewById(R.id.toastTitle)
-        toastSubtitle = findViewById(R.id.toastSubtitle)
-
-        val webView = findViewById<WebView>(R.id.webView)
+        val webView = WebView(this)
         this.webView = webView
+        setContentView(webView)
         // After setContentView only: window.insetsController needs the
         // decor view to exist — calling it before crashes with an NPE
         // inside PhoneWindow.getInsetsController (caught by the
@@ -251,14 +233,6 @@ el.focus();return true;})()"""
                 super.onPageFinished(view, url)
                 // Safety net for loads where commit-visible never fires.
                 tryInjectScript(view, url)
-                pendingSection?.let { label ->
-                    pendingSection = null
-                    runSectionClick(view, label)
-                }
-                pendingSearch?.let { query ->
-                    pendingSearch = null
-                    runSearch(view, query)
-                }
             }
         }
 
@@ -273,14 +247,6 @@ el.focus();return true;})()"""
                 }
                 customView = view
                 customViewCallback = callback
-                // A stream is going fullscreen: the shell gets out of
-                // the way and a 360-style toast names the game.
-                setChromeVisible(false)
-                showToast(
-                    getString(R.string.toast_now_playing),
-                    webView.title?.takeIf { it.isNotBlank() }
-                        ?: getString(R.string.toast_default_game),
-                )
                 setFullscreen(true)
                 (window.decorView as android.view.ViewGroup).addView(
                     view,
@@ -296,7 +262,6 @@ el.focus();return true;})()"""
                 customView = null
                 customViewCallback?.onCustomViewHidden()
                 customViewCallback = null
-                setChromeVisible(true)
                 setFullscreen(true)
             }
         }
@@ -304,10 +269,6 @@ el.focus();return true;})()"""
         onBackPressedDispatcher.addCallback(this,
             object : OnBackPressedCallback(true) {
                 override fun handleOnBackPressed() {
-                    if (guideOverlay.visibility == View.VISIBLE) {
-                        hideGuide()
-                        return
-                    }
                     val wv = webView
                     if (wv != null && wv.canGoBack()) {
                         wv.goBack()
@@ -318,7 +279,6 @@ el.focus();return true;})()"""
                 }
             })
 
-        wireShell()
         webView.loadUrl(PLAY_URL)
     }
 
@@ -338,150 +298,12 @@ el.focus();return true;})()"""
         super.onDestroy()
     }
 
-    private fun wireShell() {
-        val navHome = findViewById<Button>(R.id.navHome)
-        val navLibrary = findViewById<Button>(R.id.navLibrary)
-        val navFriends = findViewById<Button>(R.id.navFriends)
-        val railButtons = listOf(navHome, navLibrary, navFriends)
-        fun markSelected(selected: Button) {
-            for (button in railButtons) {
-                button.setTextColor(
-                    getColor(
-                        if (button == selected) R.color.lockhart_green
-                        else R.color.lockhart_text,
-                    ),
-                )
-            }
-        }
-        navHome.setOnClickListener {
-            markSelected(navHome)
-            navigateHome()
-        }
-        navLibrary.setOnClickListener {
-            markSelected(navLibrary)
-            navigateSection(getString(R.string.nav_library))
-        }
-        navFriends.setOnClickListener {
-            markSelected(navFriends)
-            navigateSection(getString(R.string.nav_friends))
-        }
-        markSelected(navHome)
-
-        val searchBox = findViewById<EditText>(R.id.searchBox)
-        searchBox.setOnEditorActionListener { _, actionId, event ->
-            val isSearch = actionId == EditorInfo.IME_ACTION_SEARCH ||
-                (event != null && event.keyCode == KeyEvent.KEYCODE_ENTER &&
-                    event.action == KeyEvent.ACTION_DOWN)
-            if (isSearch) {
-                submitSearch(searchBox.text.toString())
-                true
-            } else {
-                false
-            }
-        }
-
-        findViewById<ImageButton>(R.id.guideButton).setOnClickListener { showGuide() }
-        findViewById<ImageButton>(R.id.railGuideButton).setOnClickListener { showGuide() }
-        findViewById<View>(R.id.guideDim).setOnClickListener { hideGuide() }
-        findViewById<ImageButton>(R.id.guideCloseButton).setOnClickListener { hideGuide() }
-
-        findViewById<Button>(R.id.guideHome).setOnClickListener {
-            hideGuide()
-            navigateHome()
-        }
-        findViewById<Button>(R.id.guideFriends).setOnClickListener {
-            hideGuide()
-            navigateSection(getString(R.string.nav_friends))
-        }
-        findViewById<Button>(R.id.guideAchievements).setOnClickListener {
-            hideGuide()
-            navigateSection(getString(R.string.guide_achievements))
-        }
-        findViewById<Button>(R.id.guideSettings).setOnClickListener {
-            hideGuide()
-            navigateSection(getString(R.string.guide_settings))
-        }
-    }
-
-    fun navigateHome() {
-        webView?.loadUrl(PLAY_URL)
-    }
-
-    /**
-     * Drives the site's own navigation for [label]. If the WebView
-     * is already on xbox.com, the section is clicked in place; if
-     * not, the site is loaded first and the click runs once the
-     * page finishes. When the site has no such entry, a toast says
-     * so instead of silently doing nothing.
-     */
-    fun navigateSection(label: String) {
-        val wv = webView ?: return
-        val current = wv.url
-        if (current != null && current.startsWith("https://www.xbox.com/")) {
-            runSectionClick(wv, label)
-        } else {
-            pendingSection = label
-            wv.loadUrl(PLAY_URL)
-        }
-    }
-
-    private fun runSectionClick(view: WebView, label: String) {
-        view.evaluateJavascript(sectionClickScript(label)) { result ->
-            if (result == "false") {
-                showToast(label, getString(R.string.toast_section_missing))
-            }
-        }
-    }
-
-    fun submitSearch(query: String) {
-        val trimmed = query.trim()
-        if (trimmed.isEmpty()) return
-        val wv = webView ?: return
-        val current = wv.url
-        if (current != null && current.startsWith("https://www.xbox.com/")) {
-            runSearch(wv, trimmed)
-        } else {
-            pendingSearch = trimmed
-            wv.loadUrl(PLAY_URL)
-        }
-    }
-
-    private fun runSearch(view: WebView, query: String) {
-        view.evaluateJavascript(searchScript(query)) { result ->
-            if (result == "false") {
-                showToast(query, getString(R.string.toast_section_missing))
-            }
-        }
-    }
-
-    fun showGuide() {
-        guideOverlay.visibility = View.VISIBLE
-    }
-
-    fun hideGuide() {
-        guideOverlay.visibility = View.GONE
-    }
-
-    fun isGuideVisible(): Boolean = guideOverlay.visibility == View.VISIBLE
-
-    fun setChromeVisible(visible: Boolean) {
-        shellChrome.visibility = if (visible) View.VISIBLE else View.GONE
-    }
-
-    fun showToast(title: String, subtitle: String) {
-        toastTitle.text = title
-        toastSubtitle.text = subtitle
-        achievementToast.removeCallbacks(hideToastRunnable)
-        achievementToast.visibility = View.VISIBLE
-        achievementToast.postDelayed(hideToastRunnable, 4000)
-    }
-
     private fun tryInjectScript(view: WebView, url: String) {
         if (injectedForUrl == url) return
         if (!shouldInjectScript(url)) return
         val script = script ?: return
         injectedForUrl = url
-        view.evaluateJavascript(script, null)
+        view.evaluateJavascript(injectionPayload(script), null)
     }
 
     private fun setFullscreen(fullscreen: Boolean) {

@@ -8,6 +8,7 @@ import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -16,8 +17,9 @@ import org.robolectric.annotation.Config
 import org.robolectric.Shadows.shadowOf
 
 /**
- * Lockhart Build 2 — startup, injection-regression, and shell tests.
- * Runs under Robolectric; no device or Microsoft account is needed.
+ * Lockhart Build 2.1 — startup, injection-regression, and
+ * timing-fix tests. Runs under Robolectric; no device or
+ * Microsoft account is needed.
  *
  * The injection tests are regression tests for the Build 1 bug
  * Robert proved with screenshots: the script never ran, because
@@ -26,6 +28,17 @@ import org.robolectric.Shadows.shadowOf
  * (https://www.xbox.com/en-US/play). They fail on the old check
  * (old code returns false for en-US/play and has no
  * onPageCommitVisible hook at all) and pass on the new one.
+ *
+ * The timing tests are regression tests for the Test 1 failure
+ * Robert proved with screenshots: the script DID run in Build 2
+ * (green settings button visible) but showed its own "Failed to
+ * run Lockhart" overlay. The script's guard fires when the full
+ * version loads with the Safari workaround on and the document
+ * is no longer loading — which is always true for a WebView
+ * injection — so the wrapper must preset window.BX_FLAGS with
+ * SafariWorkaround false before the script reads it. They fail
+ * if the flag step is removed (the payload is then just the raw
+ * script, which carries no preset).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -70,6 +83,26 @@ class MainActivityTest {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         assertEquals("Lockhart", context.getString(R.string.app_name))
         assertFalse(context.getString(R.string.app_name).contains("Better xCloud"))
+    }
+
+    // ---- No shell chrome (Build 2 shell reverted in 2.1) ----
+
+    @Test
+    fun noShellChromeOnLaunch() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                // No layout is inflated at all: the WebView IS the
+                // content view's only child. (The shell's view IDs
+                // no longer exist in R, so the check is structural
+                // instead of by ID.)
+                val content =
+                    activity.findViewById<android.view.ViewGroup>(android.R.id.content)
+                assertNotNull(content)
+                val webView = activity.webView!!
+                assertEquals(webView.parent, content)
+                assertEquals(1, content!!.childCount)
+            }
+        }
     }
 
     // ---- Injection URL matching (Build 1 regression) ----
@@ -135,9 +168,10 @@ class MainActivityTest {
                     "Localized /play URL must trigger injection at commit-visible",
                     evaluated,
                 )
-                // The evaluated script is the Lockhart bundle, header
-                // UI included — what Robert sees as the server-region
-                // badge and the stream/settings icon.
+                // The evaluated payload is the Lockhart bundle with
+                // the flag preset — header UI included, what Robert
+                // sees as the server-region badge and the
+                // stream/settings icon.
                 assertTrue(evaluated!!.contains("window.BX_EXPOSED = BxExposed"))
                 assertTrue(evaluated.contains("bx-header-settings-button"))
             }
@@ -181,127 +215,67 @@ class MainActivityTest {
         }
     }
 
-    // ---- Hybrid shell chrome ----
+    // ---- SafariWorkaround flag preset (Test 1 regression) ----
 
-    @Test
-    fun shellChromeIsVisibleOnLaunch() {
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            scenario.onActivity { activity ->
-                assertEquals(
-                    View.VISIBLE,
-                    activity.findViewById<View>(R.id.shellChrome).visibility,
-                )
-                assertEquals(
-                    View.VISIBLE,
-                    activity.findViewById<View>(R.id.navRail).visibility,
-                )
-                assertEquals(
-                    View.VISIBLE,
-                    activity.findViewById<View>(R.id.topBar).visibility,
-                )
-                assertEquals(
-                    View.GONE,
-                    activity.findViewById<View>(R.id.guideOverlay).visibility,
-                )
-                assertEquals(
-                    View.GONE,
-                    activity.findViewById<View>(R.id.achievementToast).visibility,
-                )
-            }
-        }
+    private fun bundledScript(): String {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        return context.assets.open(MainActivity.SCRIPT_ASSET)
+            .bufferedReader().use { it.readText() }
     }
 
     @Test
-    fun guideOpensAndCloses() {
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            scenario.onActivity { activity ->
-                assertFalse(activity.isGuideVisible())
-                activity.findViewById<View>(R.id.guideButton).performClick()
-                assertTrue(activity.isGuideVisible())
-                activity.findViewById<View>(R.id.guideCloseButton).performClick()
-                assertFalse(activity.isGuideVisible())
-            }
-        }
+    fun injectionPayloadDisablesSafariWorkaround() {
+        val script = bundledScript()
+        // Discrimination: the raw bundled script carries NO preset
+        // of its own — the flag step lives in the wrapper. If the
+        // preset is removed from injectionPayload, this test fails
+        // (payload == script, preset absent).
+        assertFalse(script.contains(MainActivity.FLAGS_PRESET))
+        val payload = MainActivity.injectionPayload(script)
+        assertTrue(payload.contains(MainActivity.FLAGS_PRESET))
+        // The preset must come BEFORE the script's own flag merge
+        // (Object.assign over window.BX_FLAGS), or the guard would
+        // read the default (workaround on) first.
+        val presetAt = payload.indexOf(MainActivity.FLAGS_PRESET)
+        val mergeAt = payload.indexOf("Object.assign(DEFAULT_FLAGS, window.BX_FLAGS")
+        assertTrue("Script must contain the BX_FLAGS merge", mergeAt >= 0)
+        assertTrue(
+            "Flag preset must precede the script's flag merge",
+            presetAt >= 0 && presetAt < mergeAt,
+        )
+        // Strict mode is preserved: the preset is inserted
+        // immediately after the script's leading "use strict"
+        // directive (the header comment precedes it), and the
+        // script body is intact.
+        assertTrue(
+            payload.contains("\"use strict\";\n" + MainActivity.FLAGS_PRESET),
+        )
+        assertTrue(payload.contains("window.BX_EXPOSED = BxExposed"))
+        assertTrue(payload.contains("bx-header-settings-button"))
     }
 
     @Test
-    fun guideHomeNavigatesAndCloses() {
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            scenario.onActivity { activity ->
-                activity.showGuide()
-                assertTrue(activity.isGuideVisible())
-                activity.findViewById<View>(R.id.guideHome).performClick()
-                assertFalse(activity.isGuideVisible())
-                assertEquals(
-                    MainActivity.PLAY_URL,
-                    shadowOf(activity.webView).lastLoadedUrl,
-                )
-            }
-        }
-    }
-
-    @Test
-    fun railLibraryDrivesSiteNavigation() {
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            scenario.onActivity { activity ->
-                activity.findViewById<View>(R.id.navLibrary).performClick()
-                val evaluated = shadowOf(activity.webView).lastEvaluatedJavascript
-                assertNotNull(evaluated)
-                assertTrue(evaluated!!.contains("Library"))
-            }
-        }
-    }
-
-    @Test
-    fun searchSubmitsQueryToSite() {
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            scenario.onActivity { activity ->
-                activity.submitSearch("Halo")
-                val evaluated = shadowOf(activity.webView).lastEvaluatedJavascript
-                assertNotNull(evaluated)
-                assertTrue(evaluated!!.contains("Halo"))
-            }
-        }
-    }
-
-    @Test
-    fun streamStartHidesChromeAndShowsToast() {
+    fun injectionEvaluatesPayloadWithFlagPreset() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
                 val webView = activity.webView!!
-                val chromeClient = shadowOf(webView).webChromeClient
-                assertNotNull(chromeClient)
-                val customView = View(activity)
-                chromeClient.onShowCustomView(
-                    customView,
-                    object : WebChromeClient.CustomViewCallback {
-                        override fun onCustomViewHidden() {}
-                    },
+                val client = shadowOf(webView).webViewClient
+                val fresh = WebView(ApplicationProvider.getApplicationContext())
+                client.onPageCommitVisible(fresh, "https://www.xbox.com/en-US/play")
+                val evaluated = shadowOf(fresh).lastEvaluatedJavascript
+                assertNotNull(
+                    "Localized /play URL must trigger injection at commit-visible",
+                    evaluated,
                 )
-                assertEquals(
-                    View.GONE,
-                    activity.findViewById<View>(R.id.shellChrome).visibility,
-                )
-                assertEquals(
-                    View.VISIBLE,
-                    activity.findViewById<View>(R.id.achievementToast).visibility,
-                )
-                chromeClient.onHideCustomView()
-                assertEquals(
-                    View.VISIBLE,
-                    activity.findViewById<View>(R.id.shellChrome).visibility,
+                // The evaluated JS is the payload, not the raw
+                // script: flag preset first, script body after.
+                val presetAt = evaluated!!.indexOf(MainActivity.FLAGS_PRESET)
+                assertTrue("Evaluated JS must set the flag preset", presetAt >= 0)
+                assertTrue(
+                    "Flag preset must precede the script body",
+                    presetAt < evaluated.indexOf("window.BX_EXPOSED = BxExposed"),
                 )
             }
         }
-    }
-
-    @Test
-    fun sectionClickScriptTargetsLabel() {
-        val script = MainActivity.sectionClickScript("Library")
-        assertTrue(script.contains("Library"))
-        assertTrue(script.contains("click()"))
-        val search = MainActivity.searchScript("Halo")
-        assertTrue(search.contains("Halo"))
-        assertTrue(search.contains("HTMLInputElement"))
     }
 }

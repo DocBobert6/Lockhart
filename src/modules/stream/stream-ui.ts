@@ -157,7 +157,7 @@ export class StreamUiHandler {
         // Create Stream Settings button
         let $btnStreamSettings = StreamUiHandler.$btnStreamSettings;
         if (typeof $btnStreamSettings === 'undefined') {
-            $btnStreamSettings = StreamUiHandler.cloneStreamHudButton($orgButton, t('better-xcloud'), BxIcon.BETTER_XCLOUD);
+            $btnStreamSettings = StreamUiHandler.cloneStreamHudButton($orgButton, t('better-xcloud'), BxIcon.LOCKHART);
             $btnStreamSettings?.addEventListener('click', e => {
                 hideGripHandle();
                 e.preventDefault();

@@ -1,0 +1,19 @@
+[versions]
+# Pinned 2026-11-30. Same AGP / Kotlin / Robolectric pairing proven by
+# CI on CleanBot (AGP 8.13.0, Kotlin 2.2.0, Robolectric 4.14.1).
+agp = "8.13.0"
+kotlin = "2.2.0"
+coreKtx = "1.16.0"
+robolectric = "4.14.1"
+junit = "4.13.2"
+junitExt = "1.2.1"
+
+[libraries]
+androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
+junit = { module = "junit:junit", version.ref = "junit" }
+androidx-junit-ext = { module = "androidx.test.ext:junit", version.ref = "junitExt" }
+robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }

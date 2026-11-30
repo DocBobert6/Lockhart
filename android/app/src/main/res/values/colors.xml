@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Original Xbox green, per the Lockhart chrome blend. -->
+    <color name="lockhart_green">#107C10</color>
+    <color name="lockhart_background">#000000</color>
+    <color name="lockhart_text">#FFFFFF</color>
+</resources>

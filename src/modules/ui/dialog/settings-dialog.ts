@@ -100,7 +100,7 @@ export class SettingsDialog extends NavigationDialog {
     private readonly TAB_GLOBAL_ITEMS: Array<SettingTabSection | false> = [{
         group: 'general',
         label: t('better-xcloud'),
-        helpUrl: 'https://better-xcloud.github.io/features/',
+        helpUrl: 'https://github.com/DocBobert6/Lockhart',
         items: [
             // Top buttons
             ($parent) => {
@@ -118,7 +118,7 @@ export class SettingsDialog extends NavigationDialog {
                     if (AppInterface && AppInterface.updateLatestScript) {
                         opts.onClick = e => AppInterface.updateLatestScript();
                     } else {
-                        opts.url = 'https://github.com/redphx/better-xcloud/releases/latest';
+                        opts.url = 'https://github.com/DocBobert6/Lockhart/releases/latest';
                     }
 
                     topButtons.push(createButton(opts));
@@ -143,7 +143,7 @@ export class SettingsDialog extends NavigationDialog {
                         topButtons.push(createButton({
                             label: '🔥 ' + t('install-android'),
                             style: ButtonStyle.FULL_WIDTH | ButtonStyle.FOCUSABLE,
-                            url: 'https://better-xcloud.github.io/android',
+                            url: 'https://github.com/DocBobert6/Lockhart/releases',
                         }));
                     }
                 }
@@ -232,7 +232,7 @@ export class SettingsDialog extends NavigationDialog {
             {
                 pref: GlobalPref.NATIVE_MKB_FORCED_GAMES,
                 multiLines: true,
-                note: CE('a', { href: 'https://github.com/redphx/better-xcloud/discussions/574', target: '_blank' }, t('unofficial-game-list')),
+                note: CE('a', { href: 'https://github.com/DocBobert6/Lockhart/discussions', target: '_blank' }, t('unofficial-game-list')),
             },
 
             GlobalPref.MKB_ENABLED,
@@ -243,7 +243,7 @@ export class SettingsDialog extends NavigationDialog {
         ...(!STATES.browser.capabilities.emulatedNativeMkb && (!STATES.userAgent.capabilities.mkb || !STATES.browser.capabilities.mkb) ? {
             unsupported: true,
             unsupportedNote: CE('a', {
-                href: 'https://github.com/redphx/better-xcloud/issues/206#issuecomment-1920475657',
+                href: 'https://github.com/DocBobert6/Lockhart/issues',
                 target: '_blank',
             }, '⚠️ ' + t('browser-unsupported-feature')),
         } : {}),
@@ -254,7 +254,7 @@ export class SettingsDialog extends NavigationDialog {
         items: [
             {
                 pref: GlobalPref.TOUCH_CONTROLLER_MODE,
-                note: CE('a', { href: 'https://github.com/redphx/better-xcloud/discussions/241', target: '_blank' }, t('unofficial-game-list')),
+                note: CE('a', { href: 'https://github.com/DocBobert6/Lockhart/discussions', target: '_blank' }, t('unofficial-game-list')),
             },
             GlobalPref.TOUCH_CONTROLLER_AUTO_OFF,
             GlobalPref.TOUCH_CONTROLLER_DEFAULT_OPACITY,
@@ -360,15 +360,6 @@ export class SettingsDialog extends NavigationDialog {
                 } catch (e) {}
             },
 
-            // Donation link
-            $parent => {
-                $parent.appendChild(CE('a', {
-                    class: 'bx-donation-link',
-                    href: 'https://ko-fi.com/redphx',
-                    target: '_blank',
-                    tabindex: 0,
-                }, `❤️ ${t('support-better-xcloud')}`));
-            },
 
             // Clear data
             $parent => {
@@ -426,7 +417,7 @@ export class SettingsDialog extends NavigationDialog {
         requiredVariants: 'full',
         group: 'audio',
         label: t('audio'),
-        helpUrl: 'https://better-xcloud.github.io/ingame-features/#audio',
+        helpUrl: 'https://github.com/DocBobert6/Lockhart',
         items: [{
             pref: StreamPref.AUDIO_VOLUME,
             params: {
@@ -447,7 +438,7 @@ export class SettingsDialog extends NavigationDialog {
     }, {
         group: 'video',
         label: t('video'),
-        helpUrl: 'https://better-xcloud.github.io/ingame-features/#video',
+        helpUrl: 'https://github.com/DocBobert6/Lockhart',
         items: [
             StreamPref.VIDEO_PLAYER_TYPE,
             StreamPref.VIDEO_MAX_FPS,
@@ -466,7 +457,7 @@ export class SettingsDialog extends NavigationDialog {
     private readonly TAB_CONTROLLER_ITEMS: Array<SettingTabSection | HTMLElement | false> = isFullVersion() ? [{
         group: 'controller',
         label: t('controller'),
-        helpUrl: 'https://better-xcloud.github.io/ingame-features/#controller',
+        helpUrl: 'https://github.com/DocBobert6/Lockhart',
         items: [
             StreamPref.LOCAL_CO_OP_ENABLED,
             StreamPref.CONTROLLER_POLLING_RATE,
@@ -548,7 +539,7 @@ export class SettingsDialog extends NavigationDialog {
             requiredVariants: 'full',
             group: 'mkb',
             label: t('mouse-and-keyboard'),
-            helpUrl: 'https://better-xcloud.github.io/mouse-and-keyboard/',
+            helpUrl: 'https://github.com/DocBobert6/Lockhart',
             items: [
                 ($parent: HTMLElement) => {
                     $parent.appendChild(MkbExtraSettings.renderSettings.apply(this));
@@ -569,7 +560,7 @@ export class SettingsDialog extends NavigationDialog {
     private readonly TAB_STATS_ITEMS: Array<SettingTabSection | false> = [{
         group: 'stats',
         label: t('stream-stats'),
-        helpUrl: 'https://better-xcloud.github.io/stream-stats/',
+        helpUrl: 'https://github.com/DocBobert6/Lockhart',
         items: [
             StreamPref.STATS_SHOW_WHEN_PLAYING,
             StreamPref.STATS_QUICK_GLANCE_ENABLED,
@@ -989,7 +980,7 @@ export class SettingsDialog extends NavigationDialog {
 
             let label = section.label;
 
-            // If label is "Better xCloud" => create a link to Releases page
+            // If label is "Lockhart" => create a link to Releases page
             if (label === t('better-xcloud')) {
                 label += ' ' + SCRIPT_VERSION;
 
@@ -999,7 +990,7 @@ export class SettingsDialog extends NavigationDialog {
 
                 label = createButton({
                     label: label,
-                    url: 'https://github.com/redphx/better-xcloud/releases',
+                    url: 'https://github.com/DocBobert6/Lockhart/releases',
                     style: ButtonStyle.NORMAL_CASE | ButtonStyle.FROSTED | ButtonStyle.FOCUSABLE,
                 });
             }

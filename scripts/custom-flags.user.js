@@ -1,9 +1,9 @@
 // ==UserScript==
-// @name         Better xCloud - Custom flags
-// @namespace    https://github.com/redphx
+// @name         Lockhart - Custom flags
+// @namespace    https://github.com/DocBobert6
 // @version      1.0.0
-// @description  Customize Better xCloud script
-// @author       redphx
+// @description  Customize Lockhart script
+// @author       DocBobert6
 // @license      MIT
 // @match        https://www.xbox.com/*/play*
 // @run-at       document-start
@@ -12,12 +12,12 @@
 'use strict';
 
 /*
-Make sure this script is being loaded before the Better xCloud script.
+Make sure this script is being loaded before the Lockhart script.
 
 How to:
-1. Uninstall Better xCloud script.
+1. Uninstall Lockhart script.
 2. Install this script.
-3. Reinstall Better xCloud script. All your settings are still there.
+3. Reinstall Lockhart script. All your settings are still there.
 */
 
 // Change this to `false` if you want to temporary disable the script
@@ -25,7 +25,7 @@ const enabled = true;
 
 enabled && (window.BX_FLAGS = {
     // Toggle WebGPU Renderer
-    // https://github.com/redphx/better-xcloud/discussions/657
+    // https://github.com/DocBobert6/Lockhart/discussions
     EnableWebGPURenderer: false,
     
     /*

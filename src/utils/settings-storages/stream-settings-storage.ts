@@ -402,7 +402,7 @@ export class StreamSettingsStorage extends BaseSettingsStorage<StreamPref> {
             default: false,
             note: () => CE('div', false,
                 CE('a', {
-                    href: 'https://github.com/redphx/better-xcloud/discussions/275',
+                    href: 'https://github.com/DocBobert6/Lockhart/discussions',
                     target: '_blank',
                 }, t('enable-local-co-op-support-note')),
                 CE('br'),

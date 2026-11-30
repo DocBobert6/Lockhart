@@ -130,7 +130,7 @@ class MainActivityTest {
                 // the script.)
                 val fresh = WebView(ApplicationProvider.getApplicationContext())
                 client.onPageCommitVisible(fresh, "https://www.xbox.com/en-US/play")
-                val evaluated = shadowOf(fresh).lastEvaluateJavascript
+                val evaluated = shadowOf(fresh).lastEvaluatedJavascript
                 assertNotNull(
                     "Localized /play URL must trigger injection at commit-visible",
                     evaluated,
@@ -156,7 +156,7 @@ class MainActivityTest {
                 assertEquals(
                     "A non-play page must not trigger an injection",
                     null,
-                    shadowOf(fresh).lastEvaluateJavascript,
+                    shadowOf(fresh).lastEvaluatedJavascript,
                 )
             }
         }
@@ -171,12 +171,12 @@ class MainActivityTest {
                 val fresh = WebView(ApplicationProvider.getApplicationContext())
                 val url = "https://www.xbox.com/en-US/play"
                 client.onPageCommitVisible(fresh, url)
-                val first = shadowOf(fresh).lastEvaluateJavascript
+                val first = shadowOf(fresh).lastEvaluatedJavascript
                 assertNotNull(first)
                 // The finished fallback for the same URL must not
                 // inject the script a second time.
                 client.onPageFinished(fresh, url)
-                assertEquals(first, shadowOf(fresh).lastEvaluateJavascript)
+                assertEquals(first, shadowOf(fresh).lastEvaluatedJavascript)
             }
         }
     }
@@ -245,7 +245,7 @@ class MainActivityTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
                 activity.findViewById<View>(R.id.navLibrary).performClick()
-                val evaluated = shadowOf(activity.webView).lastEvaluateJavascript
+                val evaluated = shadowOf(activity.webView).lastEvaluatedJavascript
                 assertNotNull(evaluated)
                 assertTrue(evaluated!!.contains("Library"))
             }
@@ -257,7 +257,7 @@ class MainActivityTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
                 activity.submitSearch("Halo")
-                val evaluated = shadowOf(activity.webView).lastEvaluateJavascript
+                val evaluated = shadowOf(activity.webView).lastEvaluatedJavascript
                 assertNotNull(evaluated)
                 assertTrue(evaluated!!.contains("Halo"))
             }

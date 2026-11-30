@@ -28,6 +28,8 @@ import { MkbExtraSettings } from "./settings/mkb-extra";
 import { BxEventBus } from "@/utils/bx-event-bus";
 import { getGlobalPref, getPrefInfo, getStreamPref, isStreamPref, setGlobalPref, STORAGE } from "@/utils/pref-utils";
 import { SettingsManager } from "@/modules/settings-manager";
+import { HapticsDriver } from "@/modules/haptics-driver";
+import { HapticsEngine } from "@/modules/haptics-engine";
 
 
 type SettingTabSectionItem = Partial<{
@@ -552,6 +554,31 @@ export class SettingsDialog extends NavigationDialog {
         }, {
             pref: GlobalPref.HAPTICS_STRENGTH,
             unsupported: !STATES.browser.capabilities.deviceVibration,
+        },
+
+        // Build 3.1 haptics probe: a test buzz straight through
+        // the engine (proves the vibration backend works
+        // independent of any input source) plus a readout of
+        // what each input source has seen. The readout is a
+        // snapshot from when this dialog opened.
+        ($parent: HTMLElement) => {
+            const $row = CE('div', { class: 'bx-settings-row' },
+                CE('span', { class: 'bx-settings-label' }, t('haptics-test-buzz')),
+                createButton({
+                    label: t('haptics-test-buzz'),
+                    style: ButtonStyle.GHOST | ButtonStyle.FOCUSABLE,
+                    onClick: () => {
+                        HapticsEngine.getInstance().play([18]);
+                    },
+                }),
+            );
+            $parent.appendChild($row);
+
+            const probe = HapticsDriver.getInstance().getProbeText();
+            $parent.appendChild(CE('div', {
+                class: 'bx-settings-note',
+                style: 'font-size:.85rem;opacity:.75;word-break:break-word;',
+            }, `${t('haptics-probe')}: ${probe}`));
         }],
     }] : [];
 

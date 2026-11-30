@@ -41,6 +41,7 @@ import { KeyboardShortcutHandler } from "./modules/mkb/keyboard-shortcut-handler
 import { GhPagesUtils } from "./utils/gh-pages";
 import { DeviceVibrationManager } from "./modules/device-vibration-manager";
 import { HapticsDriver } from "./modules/haptics-driver";
+import { FreeSessionTimer } from "./modules/free-session-timer";
 import { BxEventBus } from "./utils/bx-event-bus";
 import { getGlobalPref, getStreamPref } from "./utils/pref-utils";
 import { SettingsManager } from "./modules/settings-manager";
@@ -266,9 +267,16 @@ BxEventBus.Stream.on('state.playing', payload => {
         // Setup Keyboard shortcuts
         KeyboardShortcutHandler.getInstance().start();
 
-        // Setup touch haptics (button buzzes via the Gamepad API;
-        // game rumble stays in DeviceVibrationManager)
+        // Setup touch haptics: button buzzes fed from the gamepad
+        // the client's own pollGamepads loop holds (touch controls
+        // included — Build 3.1); game rumble stays in
+        // DeviceVibrationManager.
         HapticsDriver.getInstance().start();
+
+        // Free-tier session timer (Build 3.1): warns at 25:00 and
+        // auto re-queues after the session ends — only when a
+        // pre-roll ad break was actually seen.
+        FreeSessionTimer.getInstance().onStreamPlaying();
 
         // Setup screenshot
         const $video = payload.$video as HTMLVideoElement;
@@ -387,6 +395,8 @@ function unload() {
         DeviceVibrationManager.getInstance()?.reset();
 
         HapticsDriver.getInstance().stop();
+
+        FreeSessionTimer.getInstance().onStreamStopped();
     }
 
     // Destroy StreamPlayer
@@ -467,6 +477,16 @@ function main() {
 
         Patcher.init();
         disablePwa();
+
+        // Fallback for a missed header patch (Build 3.1): if
+        // `ui.header.rendered` never fires, poll for the header
+        // element and run checkHeader() when it appears.
+        HeaderSection.watchHeader();
+
+        // Free-tier session timer (Build 3.1): watch for the
+        // pre-roll ad break that marks a free ad-supported
+        // session. No ads seen, no warning — ever.
+        FreeSessionTimer.getInstance().startAdWatch();
 
         if (getGlobalPref(GlobalPref.TOUCH_CONTROLLER_MODE) === TouchControllerMode.ALL) {
             TouchController.setup();

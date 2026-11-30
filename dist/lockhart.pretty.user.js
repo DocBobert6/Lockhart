@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Lockhart
 // @namespace    https://github.com/DocBobert6
-// @version      0.1.0-build3
+// @version      0.1.0-build3.1
 // @description  Improve Xbox Cloud Gaming (xCloud) experience
 // @author       DocBobert6
 // @license      MIT
@@ -195,7 +195,7 @@ class UserAgent {
   });
  }
 }
-var SCRIPT_VERSION = "0.1.0-build3", SCRIPT_VARIANT = "full", AppInterface = window.AppInterface;
+var SCRIPT_VERSION = "0.1.0-build3.1", SCRIPT_VARIANT = "full", AppInterface = window.AppInterface;
 UserAgent.init();
 var userAgent = window.navigator.userAgent.toLowerCase(), isTv = userAgent.includes("smart-tv") || userAgent.includes("smarttv") || /\baft.*\b/.test(userAgent), isVr = window.navigator.userAgent.includes("VR") && window.navigator.userAgent.includes("OculusBrowser"), browserHasTouchSupport = "ontouchstart" in window || navigator.maxTouchPoints > 0, userAgentHasTouchSupport = !isTv && !isVr && browserHasTouchSupport, STATES = {
  supportedRegion: !0,
@@ -525,6 +525,8 @@ var SUPPORTED_LANGUAGES = {
  "hide-idle-cursor": "Hide mouse cursor on idle",
  haptics: "Haptics",
  "haptics-strength": "Haptics strength",
+ "haptics-test-buzz": "Test buzz",
+ "haptics-probe": "Haptics probe",
  "hide-scrollbar": "Hide web page's scrollbar",
  "hide-sections": "Hide sections",
  "hide-system-menu-icon": "Hide System menu's icon",
@@ -711,6 +713,7 @@ var SUPPORTED_LANGUAGES = {
  server: "Server",
  "server-list-error": "Can't get the server list",
  "server-locations": "Server locations",
+ "session-ends-soon": "Free session ends in 5 minutes — reach a save point",
  settings: "Settings",
  "settings-for": "Settings for",
  "settings-reload": "Reload page to reflect changes",
@@ -5340,7 +5343,7 @@ class TouchController {
  }
 }
 var controller_customization_default = "var shareButtonPressed=currentGamepad.buttons[17]?.pressed,shareButtonHandled=!1,xCloudGamepad=$xCloudGamepadVar$;if(currentGamepad.id in window.BX_STREAM_SETTINGS.controllers){let controller=window.BX_STREAM_SETTINGS.controllers[currentGamepad.id];if(controller?.customization){let{mapping,ranges}=controller.customization,pressedButtons={},releasedButtons={},isModified=!1;if(ranges.LeftTrigger){let[from,to]=ranges.LeftTrigger;xCloudGamepad.LeftTrigger=xCloudGamepad.LeftTrigger>to?1:xCloudGamepad.LeftTrigger,xCloudGamepad.LeftTrigger=xCloudGamepad.LeftTrigger<from?0:xCloudGamepad.LeftTrigger}if(ranges.RightTrigger){let[from,to]=ranges.RightTrigger;xCloudGamepad.RightTrigger=xCloudGamepad.RightTrigger>to?1:xCloudGamepad.RightTrigger,xCloudGamepad.RightTrigger=xCloudGamepad.RightTrigger<from?0:xCloudGamepad.RightTrigger}if(ranges.LeftThumb){let[from,to]=ranges.LeftThumb,{LeftThumbXAxis:xAxis,LeftThumbYAxis:yAxis}=xCloudGamepad,range=Math.abs(Math.sqrt(xAxis*xAxis+yAxis*yAxis)),newRange=range>to?1:range;if(newRange=newRange<from?0:newRange,newRange!==range)xCloudGamepad.LeftThumbXAxis=xAxis*(newRange/range),xCloudGamepad.LeftThumbYAxis=yAxis*(newRange/range)}if(ranges.RightThumb){let[from,to]=ranges.RightThumb,{RightThumbXAxis:xAxis,RightThumbYAxis:yAxis}=xCloudGamepad,range=Math.abs(Math.sqrt(xAxis*xAxis+yAxis*yAxis)),newRange=range>to?1:range;if(newRange=newRange<from?0:newRange,newRange!==range)xCloudGamepad.RightThumbXAxis=xAxis*(newRange/range),xCloudGamepad.RightThumbYAxis=yAxis*(newRange/range)}if(shareButtonPressed&&\"Share\"in mapping){let targetButton=mapping.Share;if(typeof targetButton===\"string\")pressedButtons[targetButton]=1;shareButtonHandled=!0,delete mapping.Share}let key;for(key in mapping){let mappedKey=mapping[key];if(key===\"LeftStickAxes\"||key===\"RightStickAxes\"){let sourceX,sourceY,targetX,targetY;if(key===\"LeftStickAxes\")sourceX=\"LeftThumbXAxis\",sourceY=\"LeftThumbYAxis\",targetX=\"RightThumbXAxis\",targetY=\"RightThumbYAxis\";else sourceX=\"RightThumbXAxis\",sourceY=\"RightThumbYAxis\",targetX=\"LeftThumbXAxis\",targetY=\"LeftThumbYAxis\";if(typeof mappedKey===\"string\"){let rangeX=xCloudGamepad[sourceX],rangeY=xCloudGamepad[sourceY];if(Math.abs(Math.sqrt(rangeX*rangeX+rangeY*rangeY))>=0.1)pressedButtons[targetX]=rangeX,pressedButtons[targetY]=rangeY}releasedButtons[sourceX]=0,releasedButtons[sourceY]=0,isModified=!0}else if(typeof mappedKey===\"string\"){let pressed=!1,value=0;if(key===\"LeftTrigger\"||key===\"RightTrigger\"){let currentRange=xCloudGamepad[key];if(mappedKey===\"LeftTrigger\"||mappedKey===\"RightTrigger\")pressed=currentRange>=0.1,value=currentRange;else pressed=!0,value=currentRange>=0.9?1:0}else if(xCloudGamepad[key])pressed=!0,value=xCloudGamepad[key];if(pressed)pressedButtons[mappedKey]=value,releasedButtons[key]=0,isModified=!0}else if(mappedKey===!1)pressedButtons[key]=0,isModified=!0}isModified&&Object.assign(xCloudGamepad,releasedButtons,pressedButtons)}}if(shareButtonPressed&&!shareButtonHandled)window.dispatchEvent(new Event(BxEvent.CAPTURE_SCREENSHOT));\n";
-var poll_gamepad_default = "var self=this;if(window.BX_EXPOSED.disableGamepadPolling){self.inputConfiguration.useIntervalWorkerThreadForInput&&self.intervalWorker?self.intervalWorker.scheduleTimer(50):self.pollGamepadssetTimeoutTimerID=window.setTimeout(self.pollGamepads,50);return}var currentGamepad=$gamepadVar$,btnHome=currentGamepad.buttons[16];if(btnHome){if(!self.bxHomeStates)self.bxHomeStates={};let intervalMs=0,hijack=!1;if(btnHome.pressed)if(hijack=!0,intervalMs=16,self.gamepadIsIdle.set(currentGamepad.index,!1),self.bxHomeStates[currentGamepad.index]){let lastTimestamp=self.bxHomeStates[currentGamepad.index].timestamp;if(currentGamepad.timestamp!==lastTimestamp){if(self.bxHomeStates[currentGamepad.index].timestamp=currentGamepad.timestamp,window.BX_EXPOSED.handleControllerShortcut(currentGamepad))self.bxHomeStates[currentGamepad.index].shortcutPressed+=1}}else window.BX_EXPOSED.resetControllerShortcut(currentGamepad.index),self.bxHomeStates[currentGamepad.index]={shortcutPressed:0,timestamp:currentGamepad.timestamp};else if(self.bxHomeStates[currentGamepad.index]){hijack=!0;let info=structuredClone(self.bxHomeStates[currentGamepad.index]);if(self.bxHomeStates[currentGamepad.index]=null,info.shortcutPressed===0){let fakeGamepadMappings=[{GamepadIndex:currentGamepad.index,A:0,B:0,X:0,Y:0,LeftShoulder:0,RightShoulder:0,LeftTrigger:0,RightTrigger:0,View:0,Menu:0,LeftThumb:0,RightThumb:0,DPadUp:0,DPadDown:0,DPadLeft:0,DPadRight:0,Nexus:1,LeftThumbXAxis:0,LeftThumbYAxis:0,RightThumbXAxis:0,RightThumbYAxis:0,PhysicalPhysicality:0,VirtualPhysicality:0,Dirty:!0,Virtual:!1}];intervalMs=currentGamepad.timestamp-info.timestamp>=500?500:100,self.inputSink.onGamepadInput(performance.now()-intervalMs,fakeGamepadMappings)}else intervalMs=window.BX_STREAM_SETTINGS.controllerPollingRate}if(hijack&&intervalMs){self.inputConfiguration.useIntervalWorkerThreadForInput&&self.intervalWorker?self.intervalWorker.scheduleTimer(intervalMs):self.pollGamepadssetTimeoutTimerID=setTimeout(self.pollGamepads,intervalMs);return}}\n";
+var poll_gamepad_default = "var self=this;if(window.BX_EXPOSED.disableGamepadPolling){self.inputConfiguration.useIntervalWorkerThreadForInput&&self.intervalWorker?self.intervalWorker.scheduleTimer(50):self.pollGamepadssetTimeoutTimerID=window.setTimeout(self.pollGamepads,50);return}var currentGamepad=$gamepadVar$;try{let feed=window.BX_EXPOSED.hapticsFeedGamepad;feed&&feed(currentGamepad)}catch(e){}var btnHome=currentGamepad.buttons[16];if(btnHome){if(!self.bxHomeStates)self.bxHomeStates={};let intervalMs=0,hijack=!1;if(btnHome.pressed)if(hijack=!0,intervalMs=16,self.gamepadIsIdle.set(currentGamepad.index,!1),self.bxHomeStates[currentGamepad.index]){let lastTimestamp=self.bxHomeStates[currentGamepad.index].timestamp;if(currentGamepad.timestamp!==lastTimestamp){if(self.bxHomeStates[currentGamepad.index].timestamp=currentGamepad.timestamp,window.BX_EXPOSED.handleControllerShortcut(currentGamepad))self.bxHomeStates[currentGamepad.index].shortcutPressed+=1}}else window.BX_EXPOSED.resetControllerShortcut(currentGamepad.index),self.bxHomeStates[currentGamepad.index]={shortcutPressed:0,timestamp:currentGamepad.timestamp};else if(self.bxHomeStates[currentGamepad.index]){hijack=!0;let info=structuredClone(self.bxHomeStates[currentGamepad.index]);if(self.bxHomeStates[currentGamepad.index]=null,info.shortcutPressed===0){let fakeGamepadMappings=[{GamepadIndex:currentGamepad.index,A:0,B:0,X:0,Y:0,LeftShoulder:0,RightShoulder:0,LeftTrigger:0,RightTrigger:0,View:0,Menu:0,LeftThumb:0,RightThumb:0,DPadUp:0,DPadDown:0,DPadLeft:0,DPadRight:0,Nexus:1,LeftThumbXAxis:0,LeftThumbYAxis:0,RightThumbXAxis:0,RightThumbYAxis:0,PhysicalPhysicality:0,VirtualPhysicality:0,Dirty:!0,Virtual:!1}];intervalMs=currentGamepad.timestamp-info.timestamp>=500?500:100,self.inputSink.onGamepadInput(performance.now()-intervalMs,fakeGamepadMappings)}else intervalMs=window.BX_STREAM_SETTINGS.controllerPollingRate}if(hijack&&intervalMs){self.inputConfiguration.useIntervalWorkerThreadForInput&&self.intervalWorker?self.intervalWorker.scheduleTimer(intervalMs):self.pollGamepadssetTimeoutTimerID=setTimeout(self.pollGamepads,intervalMs);return}}\n";
 var expose_stream_session_default = 'var self=this;window.BX_EXPOSED.streamSession=self;var orgSetMicrophoneState=self.setMicrophoneState.bind(self);self.setMicrophoneState=(state)=>{orgSetMicrophoneState(state),window.BxEventBus.Stream.emit("microphone.state.changed",{state})};window.dispatchEvent(new Event(BxEvent.STREAM_SESSION_READY));var updateDimensionsStr=self.updateDimensions.toString();if(updateDimensionsStr.startsWith("function "))updateDimensionsStr=updateDimensionsStr.substring(9);var renderTargetVar=updateDimensionsStr.match(/if\\((\\w+)\\){/)[1];updateDimensionsStr=updateDimensionsStr.replaceAll(renderTargetVar+".scroll","scroll");updateDimensionsStr=updateDimensionsStr.replace(`if(${renderTargetVar}){`,`\nif (${renderTargetVar}) {\nconst scrollWidth = ${renderTargetVar}.dataset.width ? parseInt(${renderTargetVar}.dataset.width) : ${renderTargetVar}.scrollWidth;\nconst scrollHeight = ${renderTargetVar}.dataset.height ? parseInt(${renderTargetVar}.dataset.height) : ${renderTargetVar}.scrollHeight;\n`);eval(`this.updateDimensions = function ${updateDimensionsStr}`);\n';
 var game_card_icons_default = `var supportedInputIcons=$supportedInputIcons$,productId=$productId$;supportedInputIcons.shift();if(window.BX_EXPOSED.localCoOpManager.isSupported(productId))supportedInputIcons.push(window.BX_EXPOSED.createReactLocalCoOpIcon);`;
 var local_co_op_enable_default = 'this.orgOnGamepadChanged=this.onGamepadChanged;this.orgOnGamepadInput=this.onGamepadInput;var match,onGamepadChangedStr=this.onGamepadChanged.toString();if(onGamepadChangedStr.startsWith("function "))onGamepadChangedStr=onGamepadChangedStr.substring(9);onGamepadChangedStr=onGamepadChangedStr.replaceAll("0","arguments[1]");eval(`this.patchedOnGamepadChanged = function ${onGamepadChangedStr}`);var onGamepadInputStr=this.onGamepadInput.toString();if(onGamepadInputStr.startsWith("function "))onGamepadInputStr=onGamepadInputStr.substring(9);match=onGamepadInputStr.match(/(\\w+\\.GamepadIndex)/);if(match){let gamepadIndexVar=match[0];onGamepadInputStr=onGamepadInputStr.replace("this.gamepadStates.get(",`this.gamepadStates.get(${gamepadIndexVar},`),eval(`this.patchedOnGamepadInput = function ${onGamepadInputStr}`),BxLogger.info("supportLocalCoOp","✅ Successfully patched local co-op support")}else BxLogger.error("supportLocalCoOp","❌ Unable to patch local co-op support");this.toggleLocalCoOp=(enable)=>{BxLogger.info("toggleLocalCoOp",enable?"Enabled":"Disabled"),this.onGamepadChanged=enable?this.patchedOnGamepadChanged:this.orgOnGamepadChanged,this.onGamepadInput=enable?this.patchedOnGamepadInput:this.orgOnGamepadInput;let gamepads=window.navigator.getGamepads();for(let gamepad of gamepads){if(!gamepad?.connected)continue;if(gamepad.id.includes("Lockhart"))continue;gamepad._noToast=!0,window.dispatchEvent(new GamepadEvent("gamepaddisconnected",{gamepad})),window.dispatchEvent(new GamepadEvent("gamepadconnected",{gamepad}))}};window.BX_EXPOSED.toggleLocalCoOp=this.toggleLocalCoOp.bind(null);\n';
@@ -7416,6 +7419,272 @@ class MkbExtraSettings extends HTMLElement {
   setStreamPref("keyboardShortcuts.preset.inGameId", presetId, "ui");
  }
 }
+var HOLD_BUZZ_PATTERN = [40, 20];
+var PRESS_EFFECTS = {
+ a: [18],
+ b: [12],
+ x: [14],
+ y: [14],
+ lb: [12],
+ rb: [12],
+ lt: [12],
+ rt: [12],
+ menu: [12],
+ view: [12],
+ guide: [12, 6, 18, 6, 24],
+ l3: [18],
+ r3: [18]
+}, SOFT_RELEASE = [4];
+class HapticsEngine {
+ static instance = null;
+ static getInstance() {
+  return HapticsEngine.instance ?? (HapticsEngine.instance = new HapticsEngine);
+ }
+ enabled = !0;
+ strength = 70;
+ rumbleEnabled = !0;
+ backend;
+ clock;
+ timers;
+ lastPlayAt = -1e9;
+ lastTotal = 0;
+ rumblePausedUntil = -1e9;
+ onPlay;
+ currentDpad = null;
+ sticks = {
+  left: { active: !1, atEdge: !1, lastAngle: null },
+  right: { active: !1, atEdge: !1, lastAngle: null }
+ };
+ guideOpen = !1;
+ holdCount = 0;
+ holdTimer = null;
+ constructor(backend = (pattern) => {
+  if (typeof navigator < "u" && navigator.vibrate) navigator.vibrate(pattern);
+ }, clock = () => Date.now(), timers = {
+  setInterval: (fn, ms) => setInterval(fn, ms),
+  clearInterval: (id) => clearInterval(id)
+ }) {
+  this.backend = backend, this.clock = clock, this.timers = timers;
+ }
+ strengthFactor() {
+  if (!this.enabled || this.strength <= 0) return 0;
+  return 0.4 + 0.6 * (this.strength / 100);
+ }
+ rumbleCapFactor() {
+  return 0.6 * this.strengthFactor();
+ }
+ shouldPlayRumble() {
+  return this.rumbleEnabled && this.strengthFactor() > 0 && this.clock() >= this.rumblePausedUntil;
+ }
+ scale(pattern) {
+  let factor = this.strengthFactor();
+  if (factor <= 0) return [];
+  return pattern.map((ms) => Math.max(1, Math.round(ms * factor)));
+ }
+ total(pattern) {
+  return pattern.reduce((a, b) => a + b, 0);
+ }
+ play(pattern) {
+  let scaled = this.scale(pattern);
+  if (scaled.length === 0) return;
+  let now = this.clock(), total = this.total(scaled);
+  if (now - this.lastPlayAt < 20 && total <= this.lastTotal) return;
+  this.lastPlayAt = now, this.lastTotal = total, this.rumblePausedUntil = now + 40, this.backend(scaled), this.onPlay?.(scaled);
+ }
+ pressButton(key) {
+  if (key === "guide") {
+   if (!this.guideOpen) this.guideOpen = !0, this.play(PRESS_EFFECTS.guide);
+   else this.guideOpen = !1, this.play(SOFT_RELEASE);
+   return;
+  }
+  if (key === "lt" || key === "rt") {
+   this.play(PRESS_EFFECTS[key]), this.holdStart();
+   return;
+  }
+  this.play(PRESS_EFFECTS[key]);
+ }
+ releaseButton(key) {
+  if (key === "lt" || key === "rt") this.holdStop(), this.play(SOFT_RELEASE);
+ }
+ dpadPress(direction) {
+  if (direction === this.currentDpad) return;
+  this.currentDpad = direction, this.play([8]);
+ }
+ dpadRelease() {
+  this.currentDpad = null;
+ }
+ stickMove(stick, x, y) {
+  let state = this.sticks[stick], magnitude = Math.hypot(x, y);
+  if (magnitude < 0.2) {
+   if (state.active) state.active = !1, state.atEdge = !1, state.lastAngle = null, this.play(SOFT_RELEASE);
+   return;
+  }
+  let angle = Math.atan2(y, x) * 180 / Math.PI, tick = !1;
+  if (!state.atEdge && magnitude >= 0.9) state.atEdge = !0, tick = !0;
+  else if (state.atEdge && magnitude < 0.9) state.atEdge = !1;
+  if (state.lastAngle !== null) {
+   let diff = Math.abs(angle - state.lastAngle);
+   if (diff > 180) diff = 360 - diff;
+   if (diff > 45) tick = !0;
+  }
+  if (state.active = !0, state.lastAngle = angle, tick) this.play([8]);
+ }
+ stickRelease(stick) {
+  let state = this.sticks[stick];
+  if (state.active) state.active = !1, state.atEdge = !1, state.lastAngle = null, this.play(SOFT_RELEASE);
+ }
+ holdStart() {
+  if (this.holdCount++, this.holdCount !== 1 || this.holdTimer !== null) return;
+  this.holdTimer = this.timers.setInterval(() => {
+   this.rumblePausedUntil = this.clock() + 60;
+   let scaled = this.scale(HOLD_BUZZ_PATTERN);
+   if (scaled.length > 0) this.backend(scaled);
+  }, 60);
+ }
+ holdStop() {
+  if (this.holdCount = Math.max(0, this.holdCount - 1), this.holdCount === 0 && this.holdTimer !== null) this.timers.clearInterval(this.holdTimer), this.holdTimer = null, this.backend([0]);
+ }
+ stopAll() {
+  if (this.holdTimer !== null) this.timers.clearInterval(this.holdTimer), this.holdTimer = null;
+  this.holdCount = 0, this.currentDpad = null, this.guideOpen = !1;
+  for (let stick of ["left", "right"])
+   this.sticks[stick] = { active: !1, atEdge: !1, lastAngle: null };
+  if (this.strengthFactor() > 0) this.backend([0]);
+ }
+}
+var BUTTON_MAP = {
+ 0: "a",
+ 1: "b",
+ 2: "x",
+ 3: "y",
+ 4: "lb",
+ 5: "rb",
+ 6: "lt",
+ 7: "rt",
+ 8: "view",
+ 9: "menu",
+ 10: "l3",
+ 11: "r3",
+ 16: "guide"
+};
+class HapticsFeed {
+ engine;
+ prevButtons = new Map;
+ prevDpad = new Map;
+ constructor(engine) {
+  this.engine = engine;
+ }
+ feed(gamepad) {
+  let edges = 0, prev = this.prevButtons.get(gamepad.index) ?? [], buttons = gamepad.buttons;
+  for (let [index, key] of Object.entries(BUTTON_MAP)) {
+   let i = Number(index), pressed = !!buttons[i]?.pressed;
+   if (pressed && !prev[i]) this.engine.pressButton(key), edges++;
+   else if (!pressed && prev[i]) this.engine.releaseButton(key), edges++;
+   prev[i] = pressed;
+  }
+  this.prevButtons.set(gamepad.index, prev);
+  let up = !!buttons[12]?.pressed, down = !!buttons[13]?.pressed, left = !!buttons[14]?.pressed, right = !!buttons[15]?.pressed, direction = null;
+  if (up && left) direction = "upLeft";
+  else if (up && right) direction = "upRight";
+  else if (down && left) direction = "downLeft";
+  else if (down && right) direction = "downRight";
+  else if (up) direction = "up";
+  else if (down) direction = "down";
+  else if (left) direction = "left";
+  else if (right) direction = "right";
+  if (direction !== (this.prevDpad.has(gamepad.index) ? this.prevDpad.get(gamepad.index) : null)) {
+   if (this.prevDpad.set(gamepad.index, direction), direction) this.engine.dpadPress(direction);
+   else this.engine.dpadRelease();
+   edges++;
+  }
+  let axes = gamepad.axes;
+  return this.engine.stickMove("left", axes[0] ?? 0, axes[1] ?? 0), this.engine.stickMove("right", axes[2] ?? 0, axes[3] ?? 0), edges;
+ }
+ reset() {
+  this.prevButtons.clear(), this.prevDpad.clear();
+ }
+}
+var LOG_TAG3 = "HapticsDriver", PHYSICAL_ID_PATTERN = /Vendor: [0-9a-f]{4} Product: [0-9a-f]{4}/i;
+class HapticsDriver {
+ static instance = null;
+ static getInstance() {
+  return HapticsDriver.instance ?? (HapticsDriver.instance = new HapticsDriver);
+ }
+ rafId = null;
+ frameCount = 0;
+ feed = new HapticsFeed(HapticsEngine.getInstance());
+ probe = {
+  patchFeedCalls: 0,
+  rafCycles: 0,
+  rafGamepadIds: [],
+  patchGamepadIds: [],
+  inputEdges: 0,
+  enginePlays: 0
+ };
+ constructor() {}
+ getProbe() {
+  return {
+   ...this.probe,
+   rafGamepadIds: [...this.probe.rafGamepadIds],
+   patchGamepadIds: [...this.probe.patchGamepadIds]
+  };
+ }
+ getProbeText() {
+  let p = this.probe, engine = HapticsEngine.getInstance(), gamepads = navigator.getGamepads?.() ?? [], live = Array.from(gamepads).filter((g) => g?.connected).map((g) => g.id);
+  return `master: ${engine.enabled ? "on" : "off"} ${engine.strength}%` + ` · patch feed: ${p.patchFeedCalls} calls (${p.patchGamepadIds.join(", ") || "no gamepad yet"})` + ` · browser gamepads now: ${live.length ? live.join(", ") : "none"}` + ` · input edges: ${p.inputEdges} · engine plays: ${p.enginePlays}`;
+ }
+ start() {
+  if (this.rafId !== null) return;
+  this.syncPrefs(), HapticsEngine.getInstance().onPlay = () => {
+   this.probe.enginePlays++;
+  }, BxLogger.info(LOG_TAG3, "start()");
+  let loop = () => {
+   if (this.frameCount++, this.frameCount % 30 === 0) this.syncPrefs();
+   if (this.frameCount % 60 === 0) BxLogger.info(LOG_TAG3, "probe " + JSON.stringify(this.getProbe()));
+   this.poll(), this.rafId = requestAnimationFrame(loop);
+  };
+  this.rafId = requestAnimationFrame(loop);
+ }
+ stop() {
+  if (this.rafId !== null) cancelAnimationFrame(this.rafId), this.rafId = null;
+  this.feed.reset(), HapticsEngine.getInstance().stopAll(), BxLogger.info(LOG_TAG3, "stop() probe " + JSON.stringify(this.getProbe()));
+ }
+ syncPrefs() {
+  let engine = HapticsEngine.getInstance();
+  engine.enabled = !!getGlobalPref("haptics.enabled");
+  let strength = getGlobalPref("haptics.strength");
+  engine.strength = typeof strength === "number" ? strength : 70, engine.rumbleEnabled = getStreamPref("deviceVibration.mode") !== "off";
+ }
+ isTouchGamepad(gamepad) {
+  if (gamepad.id === VIRTUAL_GAMEPAD_ID) return !1;
+  if (PHYSICAL_ID_PATTERN.test(gamepad.id)) return !1;
+  return !0;
+ }
+ feedGamepad(gamepad, source) {
+  if (getGlobalPref("touchController.mode") === "off") return;
+  if (!STATES.isPlaying) return;
+  if (!HapticsEngine.getInstance().enabled) return;
+  if (!gamepad || !gamepad.connected || !this.isTouchGamepad(gamepad)) return;
+  if (source === "patch") {
+   if (this.probe.patchFeedCalls++, !this.probe.patchGamepadIds.includes(gamepad.id)) this.probe.patchGamepadIds.push(gamepad.id);
+  }
+  this.probe.inputEdges += this.feed.feed(gamepad);
+ }
+ poll() {
+  let gamepads;
+  try {
+   gamepads = navigator.getGamepads();
+  } catch (e) {
+   return;
+  }
+  this.probe.rafCycles++;
+  for (let gamepad of gamepads) {
+   if (!gamepad || !gamepad.connected || !this.isTouchGamepad(gamepad)) continue;
+   if (!this.probe.rafGamepadIds.includes(gamepad.id)) this.probe.rafGamepadIds.push(gamepad.id);
+   this.feedGamepad(gamepad, "raf");
+  }
+ }
+}
 class SettingsDialog extends NavigationDialog {
  static instance;
  static getInstance = () => SettingsDialog.instance ?? (SettingsDialog.instance = new SettingsDialog);
@@ -7764,20 +8033,40 @@ class SettingsDialog extends NavigationDialog {
   STATES.browser.capabilities.deviceVibration && {
    group: "device",
    label: t("device"),
-   items: [{
-    pref: "deviceVibration.mode",
-    multiLines: !0,
-    unsupported: !STATES.browser.capabilities.deviceVibration
-   }, {
-    pref: "deviceVibration.intensity",
-    unsupported: !STATES.browser.capabilities.deviceVibration
-   }, {
-    pref: "haptics.enabled",
-    unsupported: !STATES.browser.capabilities.deviceVibration
-   }, {
-    pref: "haptics.strength",
-    unsupported: !STATES.browser.capabilities.deviceVibration
-   }]
+   items: [
+    {
+     pref: "deviceVibration.mode",
+     multiLines: !0,
+     unsupported: !STATES.browser.capabilities.deviceVibration
+    },
+    {
+     pref: "deviceVibration.intensity",
+     unsupported: !STATES.browser.capabilities.deviceVibration
+    },
+    {
+     pref: "haptics.enabled",
+     unsupported: !STATES.browser.capabilities.deviceVibration
+    },
+    {
+     pref: "haptics.strength",
+     unsupported: !STATES.browser.capabilities.deviceVibration
+    },
+    ($parent) => {
+     let $row = CE("div", { class: "bx-settings-row" }, CE("span", { class: "bx-settings-label" }, t("haptics-test-buzz")), createButton({
+      label: t("haptics-test-buzz"),
+      style: 8 | 64,
+      onClick: () => {
+       HapticsEngine.getInstance().play([18]);
+      }
+     }));
+     $parent.appendChild($row);
+     let probe = HapticsDriver.getInstance().getProbeText();
+     $parent.appendChild(CE("div", {
+      class: "bx-settings-note",
+      style: "font-size:.85rem;opacity:.75;word-break:break-word;"
+     }, `${t("haptics-probe")}: ${probe}`));
+    }
+   ]
   }
  ];
  TAB_MKB_ITEMS = [
@@ -8582,6 +8871,13 @@ var BxExposed = {
  },
  handleControllerShortcut: ControllerShortcut.handle,
  resetControllerShortcut: ControllerShortcut.reset,
+ hapticsFeedGamepad: (gamepad) => {
+  HapticsDriver.getInstance().feedGamepad(gamepad, "patch");
+ },
+ hapticsProbe: () => HapticsDriver.getInstance().getProbe(),
+ hapticsTestBuzz: () => {
+  HapticsEngine.getInstance().play([18]);
+ },
  overrideSettings: {
   Tv_settings: {
    hasCompletedOnboarding: !0
@@ -8798,6 +9094,22 @@ function localRedirect(path) {
  }), $pageContent.appendChild($anchor), $anchor.click();
 }
 window.localRedirect = localRedirect;
+function isLoginResolved(gsToken, serverRegions) {
+ return !!gsToken || Object.keys(serverRegions).length > 0;
+}
+class HeaderButtonVisibility {
+ readySeen = !1;
+ shown = !1;
+ onServerEvent() {
+  this.readySeen = !0, this.shown = !0;
+ }
+ onHeaderBuilt(loginResolved) {
+  if (loginResolved || this.readySeen) this.shown = !0;
+ }
+ get isShown() {
+  return this.shown;
+ }
+}
 class HeaderSection {
  static instance;
  static getInstance = () => HeaderSection.instance ?? (HeaderSection.instance = new HeaderSection);
@@ -8805,6 +9117,7 @@ class HeaderSection {
  $btnRemotePlay;
  $btnSettings;
  $buttonsWrapper;
+ visibility = new HeaderButtonVisibility;
  constructor() {
   BxLogger.info(this.LOG_TAG, "constructor()"), this.$btnRemotePlay = createButton({
    classes: ["bx-header-remote-play-button", "bx-gone"],
@@ -8828,15 +9141,34 @@ class HeaderSection {
    else if (status === "unavailable") {
     if (STATES.supportedRegion = !1, document.querySelector("div[class^=UnsupportedMarketPage-module__container]")) SettingsDialog.getInstance().show();
    }
-   $btnSettings.classList.remove("bx-gone");
-  });
+   this.visibility.onServerEvent(), $btnSettings.classList.remove("bx-gone"), BxLogger.info(this.LOG_TAG, "settings button shown (xcloud.server event: " + status + ")");
+  }), this.syncSettingsButtonFromState();
+ }
+ syncSettingsButtonFromState() {
+  if (this.visibility.onHeaderBuilt(isLoginResolved(STATES.gsToken, STATES.serverRegions)), !this.visibility.isShown) return;
+  this.$btnSettings.querySelector("span").textContent = getPreferredServerRegion(!0) || t("better-xcloud"), this.$btnSettings.classList.remove("bx-gone"), BxLogger.info(this.LOG_TAG, "settings button shown from state (login already resolved)");
+ }
+ static watchHeader() {
+  let tryCheck = () => {
+   if (document.querySelector("#gamepass-root header[class^=Header-module__header]")) return BxLogger.info("HeaderSection", "header found by fallback watcher"), HeaderSection.getInstance().checkHeader(), !0;
+   return !1;
+  };
+  if (tryCheck()) return;
+  let elapsed = 0, id = window.setInterval(() => {
+   if (elapsed += 500, tryCheck() || elapsed >= 60000) {
+    if (window.clearInterval(id), elapsed >= 60000) BxLogger.info("HeaderSection", "header fallback watcher stopped (header never appeared)");
+   }
+  }, 500);
  }
  checkHeader = () => {
   let $header = document.querySelector("#gamepass-root header[class^=Header-module__header]");
-  if (!$header) return;
+  if (!$header) {
+   BxLogger.info(this.LOG_TAG, "checkHeader: no header element yet");
+   return;
+  }
   let $target = $header.querySelector("div[class*=EdgewaterHeader-module__rightSectionSpacing], div[class*=RemotePlayHeader-module__rightSectionSpacing]");
   if (!$target) $target = document.querySelector("div[class^=UnsupportedMarketPage-module__buttons]");
-  if ($target?.appendChild(this.$buttonsWrapper), !STATES.isSignedIn) BxEventBus.Script.emit("xcloud.server", { status: "signed-out" });
+  if ($target?.appendChild(this.$buttonsWrapper), BxLogger.info(this.LOG_TAG, "checkHeader: settings button appended to header"), this.syncSettingsButtonFromState(), !STATES.isSignedIn) BxEventBus.Script.emit("xcloud.server", { status: "signed-out" });
  };
  showRemotePlayButton() {
   this.$btnRemotePlay?.classList.remove("bx-gone");
@@ -10562,6 +10894,21 @@ class RendererAction extends BaseGameBarAction {
   this.$content.dataset.activated = "false";
  }
 }
+class SettingsAction extends BaseGameBarAction {
+ $content;
+ constructor() {
+  super();
+  this.$content = createButton({
+   style: 8,
+   icon: BxIcon.STREAM_SETTINGS,
+   title: t("settings"),
+   onClick: this.onClick
+  });
+ }
+ onClick = (e) => {
+  super.onClick(e), SettingsDialog.getInstance().show();
+ };
+}
 class GameBar {
  static instance;
  static getInstance() {
@@ -10580,6 +10927,7 @@ class GameBar {
   let $container, position = getGlobalPref("gameBar.position"), $gameBar = CE("div", { id: "bx-game-bar", class: "bx-gone", "data-position": position }, $container = CE("div", { class: "bx-game-bar-container bx-offscreen" }), createSvgIcon(position === "bottom-left" ? BxIcon.CARET_RIGHT : BxIcon.CARET_LEFT));
   if (this.actions = [
    new ScreenshotAction,
+   new SettingsAction,
    ...STATES.userAgent.capabilities.touch && getGlobalPref("touchController.mode") !== "off" ? [new TouchControlAction, new TouchLayoutEditorAction] : [],
    new SpeakerAction,
    new RendererAction,
@@ -10780,138 +11128,6 @@ class KeyboardShortcutHandler {
   if (action) e.preventDefault(), e.stopPropagation(), ShortcutHandler.runAction(action);
  };
 }
-var HOLD_BUZZ_PATTERN = [40, 20];
-var PRESS_EFFECTS = {
- a: [18],
- b: [12],
- x: [14],
- y: [14],
- lb: [12],
- rb: [12],
- lt: [12],
- rt: [12],
- menu: [12],
- view: [12],
- guide: [12, 6, 18, 6, 24],
- l3: [18],
- r3: [18]
-}, SOFT_RELEASE = [4];
-class HapticsEngine {
- static instance = null;
- static getInstance() {
-  return HapticsEngine.instance ?? (HapticsEngine.instance = new HapticsEngine);
- }
- enabled = !0;
- strength = 70;
- rumbleEnabled = !0;
- backend;
- clock;
- timers;
- lastPlayAt = -1e9;
- lastTotal = 0;
- rumblePausedUntil = -1e9;
- currentDpad = null;
- sticks = {
-  left: { active: !1, atEdge: !1, lastAngle: null },
-  right: { active: !1, atEdge: !1, lastAngle: null }
- };
- guideOpen = !1;
- holdCount = 0;
- holdTimer = null;
- constructor(backend = (pattern) => {
-  if (typeof navigator < "u" && navigator.vibrate) navigator.vibrate(pattern);
- }, clock = () => Date.now(), timers = {
-  setInterval: (fn, ms) => setInterval(fn, ms),
-  clearInterval: (id) => clearInterval(id)
- }) {
-  this.backend = backend, this.clock = clock, this.timers = timers;
- }
- strengthFactor() {
-  if (!this.enabled || this.strength <= 0) return 0;
-  return 0.4 + 0.6 * (this.strength / 100);
- }
- rumbleCapFactor() {
-  return 0.6 * this.strengthFactor();
- }
- shouldPlayRumble() {
-  return this.rumbleEnabled && this.strengthFactor() > 0 && this.clock() >= this.rumblePausedUntil;
- }
- scale(pattern) {
-  let factor = this.strengthFactor();
-  if (factor <= 0) return [];
-  return pattern.map((ms) => Math.max(1, Math.round(ms * factor)));
- }
- total(pattern) {
-  return pattern.reduce((a, b) => a + b, 0);
- }
- play(pattern) {
-  let scaled = this.scale(pattern);
-  if (scaled.length === 0) return;
-  let now = this.clock(), total = this.total(scaled);
-  if (now - this.lastPlayAt < 20 && total <= this.lastTotal) return;
-  this.lastPlayAt = now, this.lastTotal = total, this.rumblePausedUntil = now + 40, this.backend(scaled);
- }
- pressButton(key) {
-  if (key === "guide") {
-   if (!this.guideOpen) this.guideOpen = !0, this.play(PRESS_EFFECTS.guide);
-   else this.guideOpen = !1, this.play(SOFT_RELEASE);
-   return;
-  }
-  if (key === "lt" || key === "rt") {
-   this.play(PRESS_EFFECTS[key]), this.holdStart();
-   return;
-  }
-  this.play(PRESS_EFFECTS[key]);
- }
- releaseButton(key) {
-  if (key === "lt" || key === "rt") this.holdStop(), this.play(SOFT_RELEASE);
- }
- dpadPress(direction) {
-  if (direction === this.currentDpad) return;
-  this.currentDpad = direction, this.play([8]);
- }
- dpadRelease() {
-  this.currentDpad = null;
- }
- stickMove(stick, x, y) {
-  let state = this.sticks[stick], magnitude = Math.hypot(x, y);
-  if (magnitude < 0.2) {
-   if (state.active) state.active = !1, state.atEdge = !1, state.lastAngle = null, this.play(SOFT_RELEASE);
-   return;
-  }
-  let angle = Math.atan2(y, x) * 180 / Math.PI, tick = !1;
-  if (!state.atEdge && magnitude >= 0.9) state.atEdge = !0, tick = !0;
-  else if (state.atEdge && magnitude < 0.9) state.atEdge = !1;
-  if (state.lastAngle !== null) {
-   let diff = Math.abs(angle - state.lastAngle);
-   if (diff > 180) diff = 360 - diff;
-   if (diff > 45) tick = !0;
-  }
-  if (state.active = !0, state.lastAngle = angle, tick) this.play([8]);
- }
- stickRelease(stick) {
-  let state = this.sticks[stick];
-  if (state.active) state.active = !1, state.atEdge = !1, state.lastAngle = null, this.play(SOFT_RELEASE);
- }
- holdStart() {
-  if (this.holdCount++, this.holdCount !== 1 || this.holdTimer !== null) return;
-  this.holdTimer = this.timers.setInterval(() => {
-   this.rumblePausedUntil = this.clock() + 60;
-   let scaled = this.scale(HOLD_BUZZ_PATTERN);
-   if (scaled.length > 0) this.backend(scaled);
-  }, 60);
- }
- holdStop() {
-  if (this.holdCount = Math.max(0, this.holdCount - 1), this.holdCount === 0 && this.holdTimer !== null) this.timers.clearInterval(this.holdTimer), this.holdTimer = null, this.backend([0]);
- }
- stopAll() {
-  if (this.holdTimer !== null) this.timers.clearInterval(this.holdTimer), this.holdTimer = null;
-  this.holdCount = 0, this.currentDpad = null, this.guideOpen = !1;
-  for (let stick of ["left", "right"])
-   this.sticks[stick] = { active: !1, atEdge: !1, lastAngle: null };
-  if (this.strengthFactor() > 0) this.backend([0]);
- }
-}
 var VIBRATION_DATA_MAP = {
  gamepadIndex: 8,
  leftMotorPercent: 8,
@@ -10978,92 +11194,112 @@ class DeviceVibrationManager {
   this.removeEventListeners(), this.dataChannel = null;
  }
 }
-var LOG_TAG3 = "HapticsDriver", BUTTON_MAP = {
- 0: "a",
- 1: "b",
- 2: "x",
- 3: "y",
- 4: "lb",
- 5: "rb",
- 6: "lt",
- 7: "rt",
- 8: "view",
- 9: "menu",
- 10: "l3",
- 11: "r3",
- 16: "guide"
-}, PHYSICAL_ID_PATTERN = /Vendor: [0-9a-f]{4} Product: [0-9a-f]{4}/i;
-class HapticsDriver {
+var FREE_SESSION_WARNING_AT_MS = 1500000, AD_BREAK_RE = /\bAd\s+\d+\s+of\s+\d+\b/i;
+function isAdBreakText(text) {
+ return AD_BREAK_RE.test(text);
+}
+var SESSION_END_RE = /session (has )?ended|time'?s up|out of time|30 minutes/i;
+function isSessionEndText(text) {
+ return SESSION_END_RE.test(text);
+}
+var REQUEUE_BUTTON_RE = /^(play again|watch ad(s)?|continue|start (a )?new session|play)$/i;
+function isRequeueButtonText(text) {
+ return REQUEUE_BUTTON_RE.test(text.trim());
+}
+var LOG_TAG4 = "FreeSessionTimer", REQUEUE_WATCH_MS = 90000;
+class FreeSessionTimer {
  static instance = null;
  static getInstance() {
-  return HapticsDriver.instance ?? (HapticsDriver.instance = new HapticsDriver);
+  return FreeSessionTimer.instance ?? (FreeSessionTimer.instance = new FreeSessionTimer);
  }
- rafId = null;
- frameCount = 0;
- prevButtons = new Map;
- prevDpad = new Map;
+ adBreakSeen = !1;
+ armed = !1;
+ warnTimer = null;
+ $banner = null;
+ adObserver = null;
+ requeueObserver = null;
+ requeueTimer = null;
  constructor() {}
- start() {
-  if (this.rafId !== null) return;
-  this.syncPrefs(), BxLogger.info(LOG_TAG3, "start()");
-  let loop = () => {
-   if (this.frameCount++, this.frameCount % 30 === 0) this.syncPrefs();
-   this.poll(), this.rafId = requestAnimationFrame(loop);
-  };
-  this.rafId = requestAnimationFrame(loop);
+ startAdWatch() {
+  if (this.adBreakSeen = !1, this.adObserver?.disconnect(), typeof MutationObserver > "u") return;
+  let observer = new MutationObserver((mutations) => {
+   if (STATES.isPlaying) return;
+   for (let mutation of mutations)
+    for (let node of Array.from(mutation.addedNodes)) {
+     if (!(node instanceof Element)) continue;
+     let text = node.textContent || "";
+     if (!text.includes("Ad ")) continue;
+     if (isAdBreakText(text)) {
+      this.adBreakSeen = !0, BxLogger.info(LOG_TAG4, "pre-roll ad break seen — session is free-tier"), observer.disconnect(), this.adObserver = null;
+      return;
+     }
+    }
+  });
+  observer.observe(document.documentElement, {
+   childList: !0,
+   subtree: !0,
+   characterData: !0
+  }), this.adObserver = observer;
  }
- stop() {
-  if (this.rafId !== null) cancelAnimationFrame(this.rafId), this.rafId = null;
-  this.prevButtons.clear(), this.prevDpad.clear(), HapticsEngine.getInstance().stopAll(), BxLogger.info(LOG_TAG3, "stop()");
- }
- syncPrefs() {
-  let engine = HapticsEngine.getInstance();
-  engine.enabled = !!getGlobalPref("haptics.enabled");
-  let strength = getGlobalPref("haptics.strength");
-  engine.strength = typeof strength === "number" ? strength : 70, engine.rumbleEnabled = getStreamPref("deviceVibration.mode") !== "off";
- }
- isTouchGamepad(gamepad) {
-  if (gamepad.id === VIRTUAL_GAMEPAD_ID) return !1;
-  if (PHYSICAL_ID_PATTERN.test(gamepad.id)) return !1;
-  return !0;
- }
- poll() {
-  if (getGlobalPref("touchController.mode") === "off") return;
-  if (!STATES.isPlaying) return;
-  if (!HapticsEngine.getInstance().enabled) return;
-  let gamepads;
-  try {
-   gamepads = navigator.getGamepads();
-  } catch (e) {
+ onStreamPlaying() {
+  if (this.clearWarning(), !this.adBreakSeen) {
+   BxLogger.info(LOG_TAG4, "no pre-roll ads seen — not a free-tier session, no warning");
    return;
   }
-  for (let gamepad of gamepads) {
-   if (!gamepad || !gamepad.connected || !this.isTouchGamepad(gamepad)) continue;
-   this.pollGamepad(gamepad);
-  }
+  this.adBreakSeen = !1, this.armed = !0, BxLogger.info(LOG_TAG4, "free-tier session — warning armed at 25:00"), this.warnTimer = window.setTimeout(() => this.showWarning(), FREE_SESSION_WARNING_AT_MS);
  }
- pollGamepad(gamepad) {
-  let engine = HapticsEngine.getInstance(), prev = this.prevButtons.get(gamepad.index) ?? [], buttons = gamepad.buttons;
-  for (let [index, key] of Object.entries(BUTTON_MAP)) {
-   let i = Number(index), pressed = !!buttons[i]?.pressed;
-   if (pressed && !prev[i]) engine.pressButton(key);
-   else if (!pressed && prev[i]) engine.releaseButton(key);
-   prev[i] = pressed;
+ onStreamStopped() {
+  this.clearWarning();
+  let wasArmed = this.armed;
+  if (this.armed = !1, this.startAdWatch(), wasArmed) this.watchForRequeue();
+ }
+ showWarning() {
+  if (!this.armed) return;
+  let msg = t("session-ends-soon");
+  if (Toast.show(msg, "⏰", { instant: !0 }), BxLogger.info(LOG_TAG4, "warning shown at 25:00"), !this.$banner) {
+   let $banner = CE("div", {
+    class: "bx-free-session-warning",
+    style: 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:9999;background:rgba(0,0,0,.88);color:#fff;border:1px solid #107c10;border-radius:8px;padding:10px 16px;font:400 1rem "Segoe UI",Arial,sans-serif;display:flex;gap:12px;align-items:center;'
+   }, CE("span", !1, msg)), $dismiss = CE("button", {
+    style: "background:none;border:none;color:#fff;font-size:1.2rem;cursor:pointer;padding:0 4px;"
+   }, "✕");
+   $dismiss.addEventListener("click", () => this.hideBanner()), $banner.appendChild($dismiss), document.documentElement.appendChild($banner), this.$banner = $banner;
   }
-  this.prevButtons.set(gamepad.index, prev);
-  let up = !!buttons[12]?.pressed, down = !!buttons[13]?.pressed, left = !!buttons[14]?.pressed, right = !!buttons[15]?.pressed, direction = null;
-  if (up && left) direction = "upLeft";
-  else if (up && right) direction = "upRight";
-  else if (down && left) direction = "downLeft";
-  else if (down && right) direction = "downRight";
-  else if (up) direction = "up";
-  else if (down) direction = "down";
-  else if (left) direction = "left";
-  else if (right) direction = "right";
-  if (direction !== this.prevDpad.get(gamepad.index)) if (this.prevDpad.set(gamepad.index, direction), direction) engine.dpadPress(direction);
-   else engine.dpadRelease();
-  let axes = gamepad.axes;
-  engine.stickMove("left", axes[0] ?? 0, axes[1] ?? 0), engine.stickMove("right", axes[2] ?? 0, axes[3] ?? 0);
+  this.$banner.classList.remove("bx-gone");
+ }
+ hideBanner() {
+  this.$banner?.classList.add("bx-gone");
+ }
+ clearWarning() {
+  if (this.warnTimer !== null) window.clearTimeout(this.warnTimer), this.warnTimer = null;
+  this.hideBanner();
+ }
+ watchForRequeue() {
+  if (typeof MutationObserver > "u") return;
+  if (!window.location.pathname.match(/^\/[a-zA-Z]{2}-[a-zA-Z]{2}\/play/)) {
+   BxLogger.info(LOG_TAG4, "re-queue skipped: not on a /play page");
+   return;
+  }
+  let tryRequeue = () => {
+   let root = document.querySelector("#gamepass-root") ?? document.body, text = root.textContent || "";
+   if (!isSessionEndText(text)) return !1;
+   let buttons = root.querySelectorAll("button, a[role=button], [role=button]");
+   for (let $btn of Array.from(buttons)) {
+    let label = ($btn.textContent || "").trim();
+    if (label && isRequeueButtonText(label)) return BxLogger.info(LOG_TAG4, 're-queue: clicking end-screen action "' + label + '"'), $btn.click(), !0;
+   }
+   return BxLogger.info(LOG_TAG4, "re-queue: end screen seen but no matching action"), !1;
+  };
+  if (tryRequeue()) return;
+  let observer = new MutationObserver(() => {
+   if (tryRequeue()) this.stopRequeueWatch();
+  });
+  observer.observe(document.documentElement, { childList: !0, subtree: !0 }), this.requeueObserver = observer, this.requeueTimer = window.setTimeout(() => {
+   BxLogger.info(LOG_TAG4, "re-queue: no end-screen action within 90s, giving up"), this.stopRequeueWatch();
+  }, REQUEUE_WATCH_MS);
+ }
+ stopRequeueWatch() {
+  if (this.requeueObserver?.disconnect(), this.requeueObserver = null, this.requeueTimer !== null) window.clearTimeout(this.requeueTimer), this.requeueTimer = null;
  }
 }
 class StreamUiHandler {
@@ -11247,7 +11483,7 @@ BxEventBus.Stream.on("state.playing", (payload) => {
  {
   let gameBar = GameBar.getInstance();
   if (gameBar) gameBar.reset(), gameBar.enable(), gameBar.showBar();
-  KeyboardShortcutHandler.getInstance().start(), HapticsDriver.getInstance().start();
+  KeyboardShortcutHandler.getInstance().start(), HapticsDriver.getInstance().start(), FreeSessionTimer.getInstance().onStreamPlaying();
   let $video = payload.$video;
   if (ScreenshotManager.getInstance().updateCanvasSize($video.videoWidth, $video.videoHeight), getStreamPref("localCoOp.enabled")) BxExposed.toggleLocalCoOp(!0), Toast.show(t("local-co-op"), t("enabled"));
  }
@@ -11297,7 +11533,7 @@ BxEventBus.Stream.on("dataChannelCreated", (payload) => {
 });
 function unload() {
  if (!STATES.isPlaying) return;
- BxLogger.warning("Unloading"), KeyboardShortcutHandler.getInstance().stop(), EmulatedMkbHandler.getInstance()?.destroy(), NativeMkbHandler.getInstance()?.destroy(), DeviceVibrationManager.getInstance()?.reset(), HapticsDriver.getInstance().stop(), STATES.currentStream.streamPlayerManager?.destroy(), STATES.isPlaying = !1, STATES.currentStream = {}, window.BX_EXPOSED.shouldShowSensorControls = !1, window.BX_EXPOSED.stopTakRendering = !1, NavigationDialogManager.getInstance().hide(), StreamStats.getInstance().destroy(), StreamBadges.getInstance().destroy(), MouseCursorHider.getInstance()?.stop(), TouchController.reset(), GameBar.getInstance()?.disable(), BxEventBus.Stream.emit("xboxTitleId.changed", { id: -1 });
+ BxLogger.warning("Unloading"), KeyboardShortcutHandler.getInstance().stop(), EmulatedMkbHandler.getInstance()?.destroy(), NativeMkbHandler.getInstance()?.destroy(), DeviceVibrationManager.getInstance()?.reset(), HapticsDriver.getInstance().stop(), FreeSessionTimer.getInstance().onStreamStopped(), STATES.currentStream.streamPlayerManager?.destroy(), STATES.isPlaying = !1, STATES.currentStream = {}, window.BX_EXPOSED.shouldShowSensorControls = !1, window.BX_EXPOSED.stopTakRendering = !1, NavigationDialogManager.getInstance().hide(), StreamStats.getInstance().destroy(), StreamBadges.getInstance().destroy(), MouseCursorHider.getInstance()?.stop(), TouchController.reset(), GameBar.getInstance()?.disable(), BxEventBus.Stream.emit("xboxTitleId.changed", { id: -1 });
 }
 BxEventBus.Stream.on("state.stopped", unload);
 window.addEventListener("pagehide", (e) => {
@@ -11312,7 +11548,7 @@ function main() {
   BX_FLAGS.ForceNativeMkbTitles.push(...customList);
  }
  if (StreamSettings.setup(), patchRtcPeerConnection(), patchRtcCodecs(), interceptHttpRequests(), patchVideoApi(), patchCanvasContext(), AppInterface && patchPointerLockApi(), getGlobalPref("audio.volume.booster.enabled") && patchAudioContext(), getGlobalPref("block.tracking")) patchMeControl(), disableAdobeAudienceManager();
- if (addCss(), StreamStatsCollector.setupEvents(), StreamBadges.setupEvents(), StreamStats.setupEvents(), WebGPUPlayer.prepare(), STATES.userAgent.capabilities.touch && TouchController.updateCustomList(), DeviceVibrationManager.getInstance(), BX_FLAGS.CheckForUpdate && checkForUpdate(), Patcher.init(), disablePwa(), getGlobalPref("touchController.mode") === "all") TouchController.setup();
+ if (addCss(), StreamStatsCollector.setupEvents(), StreamBadges.setupEvents(), StreamStats.setupEvents(), WebGPUPlayer.prepare(), STATES.userAgent.capabilities.touch && TouchController.updateCustomList(), DeviceVibrationManager.getInstance(), BX_FLAGS.CheckForUpdate && checkForUpdate(), Patcher.init(), disablePwa(), HeaderSection.watchHeader(), FreeSessionTimer.getInstance().startAdWatch(), getGlobalPref("touchController.mode") === "all") TouchController.setup();
  if (AppInterface && (getGlobalPref("mkb.enabled") || getGlobalPref("nativeMkb.mode") === "on")) STATES.pointerServerPort = AppInterface.startPointerServer() || 9269, BxLogger.info("startPointerServer", "Port", STATES.pointerServerPort.toString());
  if (getGlobalPref("ui.gameCard.waitTime.show") && GameTile.setup(), EmulatedMkbHandler.setupEvents(), getGlobalPref("ui.controllerStatus.show")) window.addEventListener("gamepadconnected", (e) => showGamepadToast(e.gamepad)), window.addEventListener("gamepaddisconnected", (e) => showGamepadToast(e.gamepad));
 }

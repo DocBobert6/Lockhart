@@ -99,6 +99,14 @@ export class HapticsEngine {
     private lastTotal = 0;
     private rumblePausedUntil = -1e9;
 
+    /**
+     * Build 3.1 probe hook: called with every pattern the engine
+     * plays (after scaling/coalescing). The haptics driver sets
+     * this to count engine plays for the on-device probe readout.
+     * Unset by default — no behaviour change.
+     */
+    public onPlay?: (pattern: number[]) => void;
+
     private currentDpad: DpadDirection | null = null;
     private sticks: Record<StickId, StickState> = {
         left: { active: false, atEdge: false, lastAngle: null },
@@ -174,6 +182,7 @@ export class HapticsEngine {
         this.lastTotal = total;
         this.rumblePausedUntil = now + RUMBLE_INTERRUPT_MS;
         this.backend(scaled);
+        this.onPlay?.(scaled);
     }
 
     pressButton(key: HapticsButtonKey) {

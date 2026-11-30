@@ -1,23 +1,41 @@
-# Lockhart — Android app (Build 1)
+# Lockhart — Android app (Build 2)
 
-Fullscreen WebView wrapper over https://www.xbox.com/play that injects
+Hybrid-shell WebView wrapper over https://www.xbox.com/play that injects
 the bundled Lockhart userscript (`app/src/main/assets/lockhart.user.js`).
 
-## What Build 1 does
+## What Build 2 does
 
-- Loads xbox.com/play fullscreen (immersive, sticky)
-- Injects the Lockhart script on xbox.com/play and sign-in pages
-- Opts the account out of the play.xbox.com preview redirect (the
-  migration-clear URL, same flow as `scripts/opt-out-play-xbox-com.user.js`)
-- Back button walks WebView history, then exits
-- Fullscreen stream video via `WebChromeClient` custom view
-- Third-party cookies on, so Microsoft sign-in works
+- Hybrid shell chrome around the WebView: narrow left rail (Home /
+  Library / Friends), top bar with search, Original Xbox green accent,
+  and a 360 Guide overlay (Home / Friends / Achievements / Settings).
+  The library inside the WebView stays Microsoft's as-is — the shell
+  drives the site's own navigation, it never rebuilds the library.
+- **Injection fix (Build 1 bug):** Build 1's URL check required the
+  path after `https://www.xbox.com/` to start with `play`, but the
+  real URL is localized (`/en-US/play`), so the script never ran.
+  The check now matches the script's own `@match`
+  (`https://www.xbox.com/*/play*`, `.../auth/msa?*loggedIn*`),
+  including the bare `/play` URL before the redirect. Injection
+  also moved earlier: `onPageCommitVisible` (earliest hook that runs
+  in the new document) with `onPageFinished` as a safety net.
+  `onPageStarted` is deliberately not used — it fires while the old
+  document is still current.
+- 360-style toast when a stream goes fullscreen ("Now playing" +
+  the page title); the shell hides while streaming.
+- Everything Build 1 did: loads xbox.com/play, injects the Lockhart
+  script on xbox.com/play and sign-in pages, opts the account out of
+  the play.xbox.com preview redirect, back button walks WebView
+  history then exits, fullscreen stream video, third-party cookies on
+  so Microsoft sign-in works.
 
-## What Build 1 does NOT do (Builds 2–5)
+## What Build 2 does NOT do (Builds 3–5)
 
-- No hybrid-shell chrome, no overlay restyle, no haptics, no updater.
-- The script's `AppInterface` bridge (in-app update / app settings)
-  is not exposed yet — the script falls back to its browser behaviour.
+- No overlay restyle (script touch controls restyled + editable,
+  per-game overrides) — Build 3.
+- No haptics — Build 4.
+- No in-app script updater. The script's `AppInterface` bridge
+  (in-app update / app settings) is not exposed yet — the script
+  falls back to its browser behaviour. Build 5.
 
 ## The bundled script asset
 

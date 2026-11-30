@@ -76,7 +76,6 @@ import java.net.URL
  * stream from Microsoft's servers. This app provides no games
  * and bypasses nothing server-side.
  */
- */
 class MainActivity : ComponentActivity() {
 
     companion object {

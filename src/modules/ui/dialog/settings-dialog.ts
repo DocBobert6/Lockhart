@@ -514,8 +514,23 @@ export class SettingsDialog extends NavigationDialog {
                         $fragment.appendChild($option);
                     }
 
+                    // Microsoft's own system default, and the
+                    // Lockhart built-in (when the title has its own
+                    // definition, the built-in is not listed above).
+                    $fragment.appendChild(CE('option', { value: TouchController.SYSTEM_LAYOUT_ID }, t('system-default')));
+                    if (!(TouchController.LOCKHART_LAYOUT_ID in customLayouts.layouts)) {
+                        $fragment.appendChild(CE('option', { value: TouchController.LOCKHART_LAYOUT_ID }, 'Lockhart Full Pad'));
+                    }
+
+                    // The saved per-game edited layout, if one
+                    // exists for this title.
+                    const effectiveLayoutId = TouchController.getEffectiveLayoutId();
+                    if (effectiveLayoutId === TouchController.CUSTOM_LAYOUT_ID) {
+                        $fragment.appendChild(CE('option', { value: TouchController.CUSTOM_LAYOUT_ID }, t('custom-layout')));
+                    }
+
                     $elm.appendChild($fragment);
-                    $elm.value = customLayouts.default_layout;
+                    $elm.value = effectiveLayoutId ?? customLayouts.default_layout;
                 });
             },
         }],
@@ -530,6 +545,12 @@ export class SettingsDialog extends NavigationDialog {
             unsupported: !STATES.browser.capabilities.deviceVibration,
         }, {
             pref: StreamPref.DEVICE_VIBRATION_INTENSITY,
+            unsupported: !STATES.browser.capabilities.deviceVibration,
+        }, {
+            pref: GlobalPref.HAPTICS_ENABLED,
+            unsupported: !STATES.browser.capabilities.deviceVibration,
+        }, {
+            pref: GlobalPref.HAPTICS_STRENGTH,
             unsupported: !STATES.browser.capabilities.deviceVibration,
         }],
     }] : [];

@@ -53,6 +53,7 @@ export const enum TouchControllerStyleStandard {
     DEFAULT = 'default',
     WHITE = 'white',
     MUTED = 'muted',
+    LOCKHART = 'lockhart',
 }
 
 export const enum TouchControllerStyleCustom {

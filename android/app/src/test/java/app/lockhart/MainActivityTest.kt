@@ -17,9 +17,9 @@ import org.robolectric.annotation.Config
 import org.robolectric.Shadows.shadowOf
 
 /**
- * Lockhart Build 2.1 — startup, injection-regression, and
- * timing-fix tests. Runs under Robolectric; no device or
- * Microsoft account is needed.
+ * Lockhart Build 3 — startup, injection-regression, timing-fix,
+ * and document-start interception tests. Runs under Robolectric;
+ * no device or Microsoft account is needed.
  *
  * The injection tests are regression tests for the Build 1 bug
  * Robert proved with screenshots: the script never ran, because
@@ -39,6 +39,14 @@ import org.robolectric.Shadows.shadowOf
  * SafariWorkaround false before the script reads it. They fail
  * if the flag step is removed (the payload is then just the raw
  * script, which carries no preset).
+ *
+ * The interception tests are regression tests for the Test 1
+ * redo: 2.1 silenced the overlay, but the script still never
+ * came alive (no badge, no settings button), because a
+ * patch/event-driven script must run at document-start and
+ * late injection misses the Xbox app's boot. They fail on the
+ * old late-injection approach, which has no interception at
+ * all, and pass on document interception.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -208,9 +216,15 @@ class MainActivityTest {
                 val first = shadowOf(fresh).lastEvaluatedJavascript
                 assertNotNull(first)
                 // The finished fallback for the same URL must not
-                // inject the script a second time.
+                // inject the script a second time: after it, the
+                // last evaluation is the liveness probe, not a
+                // second copy of the payload.
                 client.onPageFinished(fresh, url)
-                assertEquals(first, shadowOf(fresh).lastEvaluatedJavascript)
+                assertEquals(
+                    MainActivity.ALIVE_PROBE_JS,
+                    shadowOf(fresh).lastEvaluatedJavascript,
+                )
+                assertTrue(first!!.contains("window.BX_EXPOSED = BxExposed"))
             }
         }
     }
@@ -231,8 +245,10 @@ class MainActivityTest {
         // preset is removed from injectionPayload, this test fails
         // (payload == script, preset absent).
         assertFalse(script.contains(MainActivity.FLAGS_PRESET))
+        assertFalse(script.contains(MainActivity.INJECTED_MARKER))
         val payload = MainActivity.injectionPayload(script)
         assertTrue(payload.contains(MainActivity.FLAGS_PRESET))
+        assertTrue(payload.contains(MainActivity.INJECTED_MARKER))
         // The preset must come BEFORE the script's own flag merge
         // (Object.assign over window.BX_FLAGS), or the guard would
         // read the default (workaround on) first.
@@ -243,15 +259,196 @@ class MainActivityTest {
             "Flag preset must precede the script's flag merge",
             presetAt >= 0 && presetAt < mergeAt,
         )
-        // Strict mode is preserved: the preset is inserted
-        // immediately after the script's leading "use strict"
-        // directive (the header comment precedes it), and the
-        // script body is intact.
+        // Strict mode is preserved: the marker and preset are
+        // inserted immediately after the script's leading
+        // "use strict" directive (the header comment precedes
+        // it), marker first, and the script body is intact.
         assertTrue(
-            payload.contains("\"use strict\";\n" + MainActivity.FLAGS_PRESET),
+            payload.contains(
+                "\"use strict\";\n" + MainActivity.INJECTED_MARKER +
+                    "\n" + MainActivity.FLAGS_PRESET,
+            ),
         )
         assertTrue(payload.contains("window.BX_EXPOSED = BxExposed"))
         assertTrue(payload.contains("bx-header-settings-button"))
+    }
+
+    // ---- Document-start interception (Test 1-redo regression) ----
+    //
+    // The Test 1 redo proved the old late injection (evaluateJavascript
+    // at commit-visible / page-finished) can never work: the script is
+    // event/patch-driven and must run at document-start, before the
+    // Xbox app boots. These tests fail on the old approach — it has no
+    // interception at all, so no document is ever served with the
+    // payload before the page's own scripts — and pass on the new one.
+
+    private val cannedHtml =
+        "<!doctype html><html><head><meta charset=\"utf-8\">" +
+            "<script src=\"/app.js\"></script></head>" +
+            "<body>play</body></html>"
+
+    private class FakeFetcher(
+        private val html: String,
+        private val finalUrl: String,
+    ) : DocumentFetcher {
+        override fun fetch(
+            url: String,
+            userAgent: String?,
+            cookies: String?,
+        ): FetchedDocument {
+            return FetchedDocument(
+                html.toByteArray(Charsets.UTF_8),
+                "text/html; charset=utf-8",
+                mapOf(
+                    "Content-Type" to listOf("text/html; charset=utf-8"),
+                    "Content-Security-Policy" to
+                        listOf("script-src 'self'"),
+                    "Content-Length" to listOf(html.length.toString()),
+                    "X-Custom" to listOf("kept"),
+                ),
+                finalUrl,
+            )
+        }
+    }
+
+    private class FailingFetcher : DocumentFetcher {
+        override fun fetch(
+            url: String,
+            userAgent: String?,
+            cookies: String?,
+        ): FetchedDocument? = null
+    }
+
+    @Test
+    fun injectedHtmlRunsScriptBeforePageScripts() {
+        val payload = "window.__lockhartInjected=true;window.BX_FLAGS={};"
+        val injected = MainActivity.injectScriptIntoHtml(cannedHtml, payload)
+        // The payload sits immediately after <head>, before the
+        // page's own first script — document-start, not after boot.
+        val payloadAt = injected.indexOf(payload)
+        val pageScriptAt = injected.indexOf("<script src=\"/app.js\">")
+        assertTrue("Payload must be inlined", payloadAt >= 0)
+        assertTrue(
+            "Payload must precede the page's first script",
+            payloadAt < pageScriptAt,
+        )
+        assertTrue(injected.contains("<script>$payload</script>"))
+        // <head> with attributes still works.
+        val withAttrs = MainActivity.injectScriptIntoHtml(
+            "<html><head lang=\"en\"><title>t</title></head><body/>",
+            payload,
+        )
+        assertTrue(withAttrs.indexOf(payload) < withAttrs.indexOf("<title>"))
+        // A literal </script inside a future payload cannot
+        // terminate the inline block early.
+        val escaped = MainActivity.injectScriptIntoHtml(
+            "<html><head></head></html>",
+            "var s=\"</script>\";",
+        )
+        assertTrue(escaped.contains("<\\/script>"))
+        // Exactly one raw </script remains: the closing tag of
+        // the inline block itself.
+        assertEquals(
+            1,
+            Regex("(?i)</script>").findAll(escaped).count(),
+        )
+    }
+
+    @Test
+    fun interceptionServesPlayDocumentOnly() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val url = "https://www.xbox.com/en-US/play"
+                activity.documentFetcher = FakeFetcher(cannedHtml, url)
+                val response = activity.interceptDocument(url, true, "GET")
+                assertNotNull(
+                    "Main-frame GET for a play URL must be intercepted",
+                    response,
+                )
+                val served = response!!.data.readBytes().toString(Charsets.UTF_8)
+                // The payload is inlined before the page's script,
+                // with the marker and the flag preset ahead of the
+                // script body — the script runs at document-start.
+                val payloadAt = served.indexOf(MainActivity.INJECTED_MARKER)
+                assertTrue(payloadAt >= 0)
+                assertTrue(payloadAt < served.indexOf("<script src=\"/app.js\">"))
+                assertTrue(served.contains(MainActivity.FLAGS_PRESET))
+                // CSP is dropped (an inlined script cannot run under
+                // it); other headers survive.
+                assertFalse(response.responseHeaders.containsKey("Content-Security-Policy"))
+                assertFalse(response.responseHeaders.containsKey("Content-Length"))
+                assertEquals("kept", response.responseHeaders["X-Custom"])
+                assertEquals("text/html", response.mimeType)
+
+                // Subresources, POSTs, and other pages are not
+                // intercepted — they load normally.
+                assertNull(activity.interceptDocument(url, false, "GET"))
+                assertNull(activity.interceptDocument(url, true, "POST"))
+                assertNull(
+                    activity.interceptDocument("https://www.xbox.com/en-US/games", true, "GET"),
+                )
+                // A fetch failure falls back to a normal load.
+                activity.documentFetcher = FailingFetcher()
+                assertNull(activity.interceptDocument(url, true, "GET"))
+                // A redirect to the play.xbox.com preview is never
+                // served: the WebView's own preview handling owns it.
+                activity.documentFetcher = FakeFetcher(
+                    cannedHtml,
+                    "https://play.xbox.com/en-US/play",
+                )
+                assertNull(activity.interceptDocument(url, true, "GET"))
+            }
+        }
+    }
+
+    @Test
+    fun interceptedDocumentSkipsEvaluateJavascript() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val url = "https://www.xbox.com/en-US/play"
+                activity.documentFetcher = FakeFetcher(cannedHtml, url)
+                assertNotNull(activity.interceptDocument(url, true, "GET"))
+                // The document was already served with the payload
+                // inlined: the commit-visible safety net must not
+                // evaluate the script a second time into it.
+                val webView = activity.webView!!
+                val client = shadowOf(webView).webViewClient
+                val fresh = WebView(ApplicationProvider.getApplicationContext())
+                client.onPageCommitVisible(fresh, url)
+                assertNull(
+                    "Intercepted document must not be injected again",
+                    shadowOf(fresh).lastEvaluatedJavascript,
+                )
+            }
+        }
+    }
+
+    @Test
+    fun filterResponseHeadersDropsCspAndLength() {
+        val filtered = MainActivity.filterResponseHeaders(
+            mapOf(
+                "Content-Security-Policy" to listOf("script-src 'self'"),
+                "Content-Security-Policy-Report-Only" to listOf("x"),
+                "Content-Length" to listOf("42"),
+                "Transfer-Encoding" to listOf("chunked"),
+                "Content-Type" to listOf("text/html"),
+                "X-Kept" to listOf("yes"),
+                null to listOf("HTTP/1.1 200 OK"),
+            ),
+        )
+        assertFalse(filtered.containsKey("Content-Security-Policy"))
+        assertFalse(filtered.containsKey("Content-Security-Policy-Report-Only"))
+        assertFalse(filtered.containsKey("Content-Length"))
+        assertFalse(filtered.containsKey("Transfer-Encoding"))
+        assertEquals("text/html", filtered["Content-Type"])
+        assertEquals("yes", filtered["X-Kept"])
+    }
+
+    @Test
+    fun aliveProbeChecksMarkerExposedAndHeaderButton() {
+        assertTrue(MainActivity.ALIVE_PROBE_JS.contains("__lockhartInjected"))
+        assertTrue(MainActivity.ALIVE_PROBE_JS.contains("BX_EXPOSED"))
+        assertTrue(MainActivity.ALIVE_PROBE_JS.contains("bx-header-settings-button"))
     }
 
     @Test

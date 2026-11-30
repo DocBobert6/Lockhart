@@ -1,6 +1,7 @@
 import { CE, createSvgIcon } from "@utils/html";
 import { ScreenshotAction } from "./screenshot-action";
 import { TouchControlAction } from "./touch-control-action";
+import { TouchLayoutEditorAction } from "./touch-layout-editor-action";
 import { BxEvent } from "@utils/bx-event";
 import { BxIcon } from "@utils/bx-icon";
 import type { BaseGameBarAction } from "./base-action";
@@ -55,7 +56,7 @@ export class GameBar {
 
         this.actions = [
             new ScreenshotAction(),
-            ...(STATES.userAgent.capabilities.touch && (getGlobalPref(GlobalPref.TOUCH_CONTROLLER_MODE) !== TouchControllerMode.OFF) ? [new TouchControlAction()] : []),
+            ...(STATES.userAgent.capabilities.touch && (getGlobalPref(GlobalPref.TOUCH_CONTROLLER_MODE) !== TouchControllerMode.OFF) ? [new TouchControlAction(), new TouchLayoutEditorAction()] : []),
             new SpeakerAction(),
             new RendererAction(),
             new MicrophoneAction(),

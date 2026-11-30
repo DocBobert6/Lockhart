@@ -44,6 +44,9 @@ export const enum GlobalPref {
     TOUCH_CONTROLLER_STYLE_STANDARD = 'touchController.style.standard',
     TOUCH_CONTROLLER_STYLE_CUSTOM = 'touchController.style.custom',
 
+    HAPTICS_ENABLED = 'haptics.enabled',
+    HAPTICS_STRENGTH = 'haptics.strength',
+
     GAME_BAR_POSITION = 'gameBar.position',
 
     NATIVE_MKB_MODE = 'nativeMkb.mode',
@@ -114,6 +117,8 @@ export type GlobalPrefTypeMap = {
     [GlobalPref.STREAM_PREVENT_RESOLUTION_DROPS]: boolean;
     [GlobalPref.TOUCH_CONTROLLER_AUTO_OFF]: boolean;
     [GlobalPref.TOUCH_CONTROLLER_DEFAULT_OPACITY]: number;
+    [GlobalPref.HAPTICS_ENABLED]: boolean;
+    [GlobalPref.HAPTICS_STRENGTH]: number;
     [GlobalPref.TOUCH_CONTROLLER_MODE]: TouchControllerMode;
     [GlobalPref.TOUCH_CONTROLLER_STYLE_CUSTOM]: TouchControllerStyleCustom;
     [GlobalPref.TOUCH_CONTROLLER_STYLE_STANDARD]: TouchControllerStyleStandard;

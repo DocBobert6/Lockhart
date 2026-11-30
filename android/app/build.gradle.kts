@@ -11,8 +11,8 @@ android {
         applicationId = "app.lockhart"
         minSdk = 26
         targetSdk = 37
-        versionCode = 3
-        versionName = "0.1.0-build2.1"
+        versionCode = 4
+        versionName = "0.1.0-build3"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

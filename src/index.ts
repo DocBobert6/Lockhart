@@ -40,6 +40,7 @@ import { StreamSettings } from "./utils/stream-settings";
 import { KeyboardShortcutHandler } from "./modules/mkb/keyboard-shortcut-handler";
 import { GhPagesUtils } from "./utils/gh-pages";
 import { DeviceVibrationManager } from "./modules/device-vibration-manager";
+import { HapticsDriver } from "./modules/haptics-driver";
 import { BxEventBus } from "./utils/bx-event-bus";
 import { getGlobalPref, getStreamPref } from "./utils/pref-utils";
 import { SettingsManager } from "./modules/settings-manager";
@@ -265,6 +266,10 @@ BxEventBus.Stream.on('state.playing', payload => {
         // Setup Keyboard shortcuts
         KeyboardShortcutHandler.getInstance().start();
 
+        // Setup touch haptics (button buzzes via the Gamepad API;
+        // game rumble stays in DeviceVibrationManager)
+        HapticsDriver.getInstance().start();
+
         // Setup screenshot
         const $video = payload.$video as HTMLVideoElement;
         ScreenshotManager.getInstance().updateCanvasSize($video.videoWidth, $video.videoHeight);
@@ -380,6 +385,8 @@ function unload() {
         NativeMkbHandler.getInstance()?.destroy();
 
         DeviceVibrationManager.getInstance()?.reset();
+
+        HapticsDriver.getInstance().stop();
     }
 
     // Destroy StreamPlayer

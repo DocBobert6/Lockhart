@@ -1,0 +1,308 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Lockhart Build 2 — hybrid shell chrome.
+
+  Series X|S base layout, adapted for a phone: a narrow left rail
+  (Home / Library / Friends, like the dashboard sidebar in the
+  reference screenshot) plus a top bar with search, around the
+  WebView. The library itself is NOT restyled or rebuilt — it is
+  Microsoft's site inside the WebView, untouched.
+  Original Xbox green accent (#107C10); 360 Guide lives in the
+  guideOverlay below.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/lockhart_background">
+
+    <!-- App chrome: left rail + top bar + WebView. Hidden while a
+         stream is fullscreen (the custom view takes over). -->
+    <LinearLayout
+        android:id="@+id/shellChrome"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:id="@+id/navRail"
+            android:layout_width="72dp"
+            android:layout_height="match_parent"
+            android:background="@color/lockhart_panel"
+            android:orientation="vertical"
+            android:paddingTop="12dp"
+            android:paddingBottom="12dp">
+
+            <TextView
+                android:id="@+id/railWordmark"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:text="L"
+                android:textColor="@color/lockhart_green"
+                android:textSize="28sp"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/navHome"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:background="?android:attr/selectableItemBackground"
+                android:drawableTop="@drawable/ic_home"
+                android:drawableTint="@color/lockhart_text"
+                android:text="@string/nav_home"
+                android:textColor="@color/lockhart_text"
+                android:textSize="11sp" />
+
+            <Button
+                android:id="@+id/navLibrary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="?android:attr/selectableItemBackground"
+                android:drawableTop="@drawable/ic_library"
+                android:drawableTint="@color/lockhart_text"
+                android:text="@string/nav_library"
+                android:textColor="@color/lockhart_text"
+                android:textSize="11sp" />
+
+            <Button
+                android:id="@+id/navFriends"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="?android:attr/selectableItemBackground"
+                android:drawableTop="@drawable/ic_friends"
+                android:drawableTint="@color/lockhart_text"
+                android:text="@string/nav_friends"
+                android:textColor="@color/lockhart_text"
+                android:textSize="11sp" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
+            <ImageButton
+                android:id="@+id/railGuideButton"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_gravity="center_horizontal"
+                android:background="@drawable/guide_button_background"
+                android:contentDescription="@string/guide"
+                android:src="@drawable/ic_guide"
+                android:tint="@color/lockhart_text" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:id="@+id/topBar"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:background="@color/lockhart_panel"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp">
+
+                <EditText
+                    android:id="@+id/searchBox"
+                    android:layout_width="0dp"
+                    android:layout_height="40dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/search_box_background"
+                    android:hint="@string/search_hint"
+                    android:imeOptions="actionSearch"
+                    android:inputType="text"
+                    android:maxLines="1"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:textColor="@color/lockhart_text"
+                    android:textColorHint="#FF888888"
+                    android:textSize="14sp" />
+
+                <ImageButton
+                    android:id="@+id/guideButton"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/guide_button_background"
+                    android:contentDescription="@string/guide"
+                    android:src="@drawable/ic_guide"
+                    android:tint="@color/lockhart_text" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/lockhart_green" />
+
+            <WebView
+                android:id="@+id/webView"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- 360 Guide overlay: dark panel sliding in from the left,
+         OG green header, Home / Friends / Achievements / Settings. -->
+    <FrameLayout
+        android:id="@+id/guideOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone">
+
+        <View
+            android:id="@+id/guideDim"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="#CC000000" />
+
+        <LinearLayout
+            android:layout_width="300dp"
+            android:layout_height="match_parent"
+            android:background="@color/lockhart_panel"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/guide"
+                    android:textColor="@color/lockhart_green"
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
+
+                <ImageButton
+                    android:id="@+id/guideCloseButton"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:contentDescription="@string/close"
+                    android:src="@drawable/ic_close"
+                    android:tint="@color/lockhart_text" />
+            </LinearLayout>
+
+            <Button
+                android:id="@+id/guideHome"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:background="?android:attr/selectableItemBackground"
+                android:gravity="start|center_vertical"
+                android:text="@string/nav_home"
+                android:textColor="@color/lockhart_text"
+                android:textSize="16sp" />
+
+            <Button
+                android:id="@+id/guideFriends"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="?android:attr/selectableItemBackground"
+                android:gravity="start|center_vertical"
+                android:text="@string/nav_friends"
+                android:textColor="@color/lockhart_text"
+                android:textSize="16sp" />
+
+            <Button
+                android:id="@+id/guideAchievements"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="?android:attr/selectableItemBackground"
+                android:gravity="start|center_vertical"
+                android:text="@string/guide_achievements"
+                android:textColor="@color/lockhart_text"
+                android:textSize="16sp" />
+
+            <Button
+                android:id="@+id/guideSettings"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="?android:attr/selectableItemBackground"
+                android:gravity="start|center_vertical"
+                android:text="@string/guide_settings"
+                android:textColor="@color/lockhart_text"
+                android:textSize="16sp" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/app_version"
+                android:textColor="#FF888888"
+                android:textSize="12sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="@string/guide_disclaimer"
+                android:textColor="#FF888888"
+                android:textSize="12sp" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- 360-style toast: dark card, green accent, shown when a
+         stream starts ("Now playing") and for Guide feedback. -->
+    <LinearLayout
+        android:id="@+id/achievementToast"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="24dp"
+        android:background="@drawable/toast_background"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+
+        <ImageView
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:src="@drawable/ic_star"
+            android:tint="@color/lockhart_green" />
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/toastTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/lockhart_green"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/toastSubtitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/lockhart_text"
+                android:textSize="14sp" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

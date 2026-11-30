@@ -21,7 +21,7 @@ Install a userscript manager (for example Tampermonkey or Violentmonkey), then i
 
 ## The plan
 
-Build 1 is the playable baseline: the script rebranded to Lockhart, and the Android WebView wrapper with the script bundled and injected.
+Build 2 is the hybrid shell chrome: a Series X|S-style left rail (Home / Library / Friends), top bar with search, Original Xbox green accent, and a 360 Guide overlay around the WebView — plus the injection fix, so the script now actually runs on the localized /play URLs (Build 1's URL check never matched them). Build 1 was the playable baseline.
 
 ### UI vision
 
@@ -41,7 +41,7 @@ Hybrid: the script is bundled in the APK, plus an in-app update from this fork.
 
 ## Status
 
-Build 1 is the playable baseline. Builds 2–5 follow in order: hybrid shell chrome (Build 2), overlay restyle and editor (Build 3), haptics (Build 4), script updater and polish (Build 5). Device testing happens after Build 2 and after Build 4.
+Build 2 is the hybrid shell chrome, including the injection fix (the script now runs on localized /play URLs — Build 1's check never matched them). Builds 3–5 follow in order: overlay restyle and editor (Build 3), haptics (Build 4), script updater and polish (Build 5). Device testing happens after Build 2 and after Build 4.
 
 ## ⚠️ UPDATE Nov 06
 
@@ -61,7 +61,7 @@ Requires [Bun](https://bun.sh):
 
 ```sh
 bun install
-bun build.ts --version 0.1.0-build1 --variant full --pretty --meta
+bun build.ts --version 0.1.0-build2 --variant full --pretty --meta
 ```
 
 The built script lands in `dist/lockhart.user.js`.

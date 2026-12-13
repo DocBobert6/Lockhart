@@ -1909,6 +1909,14 @@ function isPillTap(dxPx, dyPx, durationMs) {
 function pillSizeFromGrip(startSize, dxPx) {
  return Math.max(50, Math.min(200, Math.round(startSize + dxPx * 0.6)));
 }
+var CRT_Z = {
+ video: 89,
+ canvas: 90,
+ overlay: 91,
+ touchControls: 200,
+ pill: 990,
+ panel: 995
+};
 class BaseLocalTable {
  tableName;
  constructor(tableName) {
@@ -4872,6 +4880,8 @@ class CrtModule {
  rafId = 0;
  boundResize = () => this.layout();
  pill = null;
+ raisedTouchContainer = null;
+ origTouchContainerStyle = null;
  panel = null;
  panelOpen = !1;
  constructor() {}
@@ -4915,7 +4925,7 @@ class CrtModule {
  ensureCanvas() {
   if (this.canvas?.isConnected) return this.canvas;
   let canvas = document.createElement("canvas");
-  return canvas.id = "lockhart-crt-canvas", canvas.style.cssText = "position:fixed;pointer-events:none;z-index:90;background:#000;", document.body.appendChild(canvas), this.canvas = canvas, this.gl = null, this.prog = null, this.tex = null, this.uniforms = {}, this.glFails = 0, canvas;
+  return canvas.id = "lockhart-crt-canvas", canvas.style.cssText = `position:fixed;pointer-events:none;z-index:${CRT_Z.canvas};background:#000;`, document.body.appendChild(canvas), this.canvas = canvas, this.gl = null, this.prog = null, this.tex = null, this.uniforms = {}, this.glFails = 0, canvas;
  }
  initGl() {
   if (this.gl && this.prog) return !0;
@@ -4949,7 +4959,7 @@ class CrtModule {
  ensureOverlay() {
   if (this.overlay?.isConnected) return this.overlay;
   let overlay = document.createElement("div");
-  return overlay.id = "lockhart-crt-overlay", overlay.style.cssText = "position:fixed;pointer-events:none;z-index:91;background:repeating-linear-gradient(0deg, rgba(0,0,0,0.28) 0px, rgba(0,0,0,0.28) 1px, transparent 1px, transparent 3px),repeating-linear-gradient(90deg, rgba(255,0,0,0.06) 0px, rgba(0,255,0,0.06) 1px, rgba(0,0,255,0.06) 2px, transparent 3px),radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.35) 100%);", document.body.appendChild(overlay), this.overlay = overlay, overlay;
+  return overlay.id = "lockhart-crt-overlay", overlay.style.cssText = `position:fixed;pointer-events:none;z-index:${CRT_Z.overlay};background:repeating-linear-gradient(0deg, rgba(0,0,0,0.28) 0px, rgba(0,0,0,0.28) 1px, transparent 1px, transparent 3px),repeating-linear-gradient(90deg, rgba(255,0,0,0.06) 0px, rgba(0,255,0,0.06) 1px, rgba(0,0,255,0.06) 2px, transparent 3px),radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.35) 100%);`, document.body.appendChild(overlay), this.overlay = overlay, overlay;
  }
  hideClarityCanvas() {
   let canvas = STATES.currentStream.streamPlayerManager?.getCanvasPlayer()?.getCanvas();
@@ -4962,7 +4972,18 @@ class CrtModule {
   if (this.origDocBackground !== null) document.documentElement.style.background = this.origDocBackground, this.origDocBackground = null;
   if (this.canvas) this.canvas.style.display = "none";
   if (this.overlay) this.overlay.style.display = "none";
-  this.renderer = "none";
+  this.restoreTouchControls(), this.renderer = "none";
+ }
+ raiseTouchControls() {
+  let container = document.querySelector("#BabylonCanvasContainer-main")?.parentElement;
+  if (!container) return;
+  if (this.raisedTouchContainer !== container) this.restoreTouchControls(), this.raisedTouchContainer = container, this.origTouchContainerStyle = container.style.cssText, BxLogger.info("CRT", "touch controls container raised above CRT canvas (z-index " + CRT_Z.touchControls + ")");
+  if (getComputedStyle(container).position === "static") container.style.position = "relative";
+  container.style.zIndex = String(CRT_Z.touchControls);
+ }
+ restoreTouchControls() {
+  if (this.raisedTouchContainer && this.origTouchContainerStyle !== null) this.raisedTouchContainer.style.cssText = this.origTouchContainerStyle;
+  this.raisedTouchContainer = null, this.origTouchContainerStyle = null;
  }
  layout() {
   if (!this.started || !this.video) return;
@@ -4974,7 +4995,7 @@ class CrtModule {
   let box = crtBoxRect(window.innerWidth, window.innerHeight, cfg.aspect);
   if (this.origDocBackground === null) this.origDocBackground = document.documentElement.style.background, document.documentElement.style.background = "#000";
   if (this.origVideoStyle === null) this.origVideoStyle = this.video.style.cssText;
-  if (this.hideClarityCanvas(), this.glFails < 3 && this.initGl()) {
+  if (this.hideClarityCanvas(), this.raiseTouchControls(), this.glFails < 3 && this.initGl()) {
    if (this.renderer = "webgl", this.overlay) this.overlay.style.display = "none";
    let canvas = this.ensureCanvas();
    canvas.style.display = "block", canvas.style.left = `${box.left}px`, canvas.style.top = `${box.top}px`, canvas.style.width = `${box.width}px`, canvas.style.height = `${box.height}px`;
@@ -4987,7 +5008,7 @@ class CrtModule {
   let overlay = this.ensureOverlay();
   overlay.style.display = cfg.shader ? "block" : "none", overlay.style.left = `${box.left}px`, overlay.style.top = `${box.top}px`, overlay.style.width = `${box.width}px`, overlay.style.height = `${box.height}px`;
   let video = this.video;
-  video.style.position = "fixed", video.style.left = `${box.left}px`, video.style.top = `${box.top}px`, video.style.width = `${box.width}px`, video.style.height = `${box.height}px`, video.style.objectFit = "fill", video.style.opacity = "1", video.style.zIndex = "89";
+  video.style.position = "fixed", video.style.left = `${box.left}px`, video.style.top = `${box.top}px`, video.style.width = `${box.width}px`, video.style.height = `${box.height}px`, video.style.objectFit = "fill", video.style.opacity = "1", video.style.zIndex = String(CRT_Z.video);
  }
  detectBars() {
   let now = performance.now();
@@ -5051,7 +5072,7 @@ class CrtModule {
  ensurePill() {
   if (this.pill?.isConnected) return this.pill;
   let pill = document.createElement("div");
-  pill.id = "lockhart-crt-pill", pill.textContent = "CRT", pill.style.cssText = "position:fixed;z-index:990;touch-action:none;display:flex;align-items:center;justify-content:center;background:rgba(16,20,24,.72);color:#fff;font:700 13px sans-serif;border:2px solid rgba(255,255,255,.55);border-radius:999px;user-select:none;-webkit-user-select:none;cursor:pointer;";
+  pill.id = "lockhart-crt-pill", pill.textContent = "CRT", pill.style.cssText = `position:fixed;z-index:${CRT_Z.pill};touch-action:none;display:flex;align-items:center;justify-content:center;background:rgba(16,20,24,.72);color:#fff;font:700 13px sans-serif;border:2px solid rgba(255,255,255,.55);border-radius:999px;user-select:none;-webkit-user-select:none;cursor:pointer;`;
   let grip = document.createElement("div");
   return grip.id = "lockhart-crt-pill-grip", grip.style.cssText = "position:absolute;right:-6px;bottom:-6px;width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.35);border:2px solid rgba(255,255,255,.7);touch-action:none;cursor:nwse-resize;", pill.appendChild(grip), document.body.appendChild(pill), this.pill = pill, this.bindPillDrag(pill, grip), pill;
  }
@@ -5111,7 +5132,7 @@ class CrtModule {
  renderPanel() {
   if (!this.panel?.isConnected) {
    let panel = document.createElement("div");
-   panel.id = "lockhart-crt-panel", panel.style.cssText = "position:fixed;z-index:995;min-width:230px;background:rgba(14,18,22,.94);color:#fff;font:14px sans-serif;border:1px solid rgba(255,255,255,.35);border-radius:12px;padding:10px;user-select:none;-webkit-user-select:none;", document.body.appendChild(panel), this.panel = panel;
+   panel.id = "lockhart-crt-panel", panel.style.cssText = `position:fixed;z-index:${CRT_Z.panel};min-width:230px;background:rgba(14,18,22,.94);color:#fff;font:14px sans-serif;border:1px solid rgba(255,255,255,.35);border-radius:12px;padding:10px;user-select:none;-webkit-user-select:none;`, document.body.appendChild(panel), this.panel = panel;
   }
   let panel = this.panel, cfg = readConfig();
   panel.innerHTML = "";

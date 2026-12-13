@@ -16,6 +16,7 @@ import {
     getCrtPreset,
     isPillTap,
     pillSizeFromGrip,
+    CRT_Z,
 } from './crt-core';
 
 describe('crt presets', () => {
@@ -196,5 +197,15 @@ describe('shortcut pill', () => {
         expect(pillSizeFromGrip(100, 50)).toBe(130);
         expect(pillSizeFromGrip(100, -500)).toBe(50);
         expect(pillSizeFromGrip(190, 500)).toBe(200);
+    });
+});
+
+describe('crt stacking order (Build 4.1 touch controls draw over)', () => {
+    test('touch controls above CRT canvas/overlay, below pill/panel', () => {
+        expect(CRT_Z.touchControls).toBeGreaterThan(CRT_Z.canvas);
+        expect(CRT_Z.touchControls).toBeGreaterThan(CRT_Z.overlay);
+        expect(CRT_Z.touchControls).toBeLessThan(CRT_Z.pill);
+        expect(CRT_Z.pill).toBeLessThan(CRT_Z.panel);
+        expect(CRT_Z.video).toBeLessThan(CRT_Z.canvas);
     });
 });

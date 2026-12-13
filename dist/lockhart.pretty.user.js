@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Lockhart
 // @namespace    https://github.com/DocBobert6
-// @version      0.1.0-build4
+// @version      0.1.0-build4.1
 // @description  Improve Xbox Cloud Gaming (xCloud) experience
 // @author       DocBobert6
 // @license      MIT
@@ -50,6 +50,8 @@ var ALL_PREFS = {
   "block.tracking",
   "gameBar.position",
   "game.fortnite.forceConsole",
+  "haptics.enabled",
+  "haptics.strength",
   "loadingScreen.gameArt.show",
   "loadingScreen.rocket",
   "loadingScreen.waitTime.show",
@@ -212,7 +214,7 @@ class UserAgent {
   });
  }
 }
-var SCRIPT_VERSION = "0.1.0-build4", SCRIPT_VARIANT = "full", AppInterface = window.AppInterface;
+var SCRIPT_VERSION = "0.1.0-build4.1", SCRIPT_VARIANT = "full", AppInterface = window.AppInterface;
 UserAgent.init();
 var userAgent = window.navigator.userAgent.toLowerCase(), isTv = userAgent.includes("smart-tv") || userAgent.includes("smarttv") || /\baft.*\b/.test(userAgent), isVr = window.navigator.userAgent.includes("VR") && window.navigator.userAgent.includes("OculusBrowser"), browserHasTouchSupport = "ontouchstart" in window || navigator.maxTouchPoints > 0, userAgentHasTouchSupport = !isTv && !isVr && browserHasTouchSupport, STATES = {
  supportedRegion: !0,
@@ -1255,9 +1257,13 @@ class BaseSettingsStorage {
    settings[key] = this.validateValue("get", key, settings[key]);
   return this._settings = settings, settings;
  }
+ findDefinition(key) {
+  return this.definitions[key] ?? null;
+ }
  getDefinition(key) {
-  if (!this.definitions[key]) return alert("Request invalid definition: " + key), {};
-  return this.definitions[key];
+  let definition = this.findDefinition(key);
+  if (!definition) return console.error("[Lockhart] Request invalid definition: " + key), { label: String(key), default: void 0 };
+  return definition;
  }
  hasSetting(key) {
   return key in this.settings;
@@ -3027,7 +3033,15 @@ function getPrefInfo(prefKey) {
    storage: STORAGE.Stream,
    definition: getStreamPrefDefinition(prefKey)
   };
- return alert("Missing pref definition: " + prefKey), {};
+ BxLogger.error("PrefUtils", "Missing pref definition (not in ALL_PREFS): " + prefKey);
+ let globalDefinition = STORAGE.Global.findDefinition(prefKey);
+ if (globalDefinition) return { storage: STORAGE.Global, definition: globalDefinition };
+ let streamDefinition = STORAGE.Stream.findDefinition(prefKey);
+ if (streamDefinition) return { storage: STORAGE.Stream, definition: streamDefinition };
+ return {
+  storage: STORAGE.Global,
+  definition: { label: String(prefKey), default: void 0 }
+ };
 }
 function setPref(prefKey, value, origin) {
  if (isGlobalPref(prefKey)) setGlobalPref(prefKey, value, origin);
@@ -8447,6 +8461,10 @@ class HeaderAttachmentTracker {
  attachCount = 0;
  lastRemovedAt = null;
  lastReason = null;
+ fallbackShownCount = 0;
+ lastFallbackShownAt = null;
+ observerRoot = null;
+ lastFailureReason = null;
  needsReappend(isConnected, containedInHeader) {
   return !isConnected || !containedInHeader;
  }
@@ -8456,15 +8474,41 @@ class HeaderAttachmentTracker {
  recordAppend(reason) {
   this.attachCount++, this.lastReason = reason;
  }
+ recordFallbackShown(now) {
+  this.fallbackShownCount++, this.lastFallbackShownAt = now;
+ }
+ recordObserverRoot(root) {
+  this.observerRoot = root;
+ }
+ recordFailureReason(reason) {
+  this.lastFailureReason = reason;
+ }
  getStats() {
   return {
    attachCount: this.attachCount,
    lastRemovedAt: this.lastRemovedAt,
-   lastReason: this.lastReason
+   lastReason: this.lastReason,
+   fallbackShownCount: this.fallbackShownCount,
+   lastFallbackShownAt: this.lastFallbackShownAt,
+   observerRoot: this.observerRoot,
+   lastFailureReason: this.lastFailureReason
   };
  }
 }
 var headerAttachStats = new HeaderAttachmentTracker;
+function resolveHeaderTargetKind(hasRightSection, hasHeader, hasUnsupportedButtons) {
+ if (hasRightSection) return "right-section";
+ if (hasHeader) return "header";
+ if (hasUnsupportedButtons) return "unsupported-page";
+ return "none";
+}
+function shouldShowFallbackButton(headerButtonVisible, isPlaying) {
+ return !headerButtonVisible && !isPlaying;
+}
+function shouldRetryAttach(wrapperInHeader, isPlaying) {
+ return !wrapperInHeader && !isPlaying;
+}
+var OBSERVER_ROOT_KIND = "documentElement";
 class SettingsDialog extends NavigationDialog {
  static instance;
  static getInstance = () => SettingsDialog.instance ?? (SettingsDialog.instance = new SettingsDialog);
@@ -8876,7 +8920,7 @@ class SettingsDialog extends NavigationDialog {
      $parent.appendChild(CE("div", {
       class: "bx-settings-note",
       style: "font-size:.85rem;opacity:.75;word-break:break-word;"
-     }, `Header button: attached ${attach.attachCount}×${attach.lastRemovedAt !== null ? `, last wiped ${new Date(attach.lastRemovedAt).toLocaleTimeString()}` : ", never wiped"}`));
+     }, `Header button: attached ${attach.attachCount}×${attach.lastRemovedAt !== null ? `, last wiped ${new Date(attach.lastRemovedAt).toLocaleTimeString()}` : ", never wiped"}; fallback shown ${attach.fallbackShownCount}×${attach.lastFallbackShownAt !== null ? ` (last ${new Date(attach.lastFallbackShownAt).toLocaleTimeString()})` : ""}; observer root: ${attach.observerRoot ?? "not started"}; last attach failure: ${attach.lastFailureReason ?? "none"}`));
     }
    ]
   }
@@ -9932,6 +9976,10 @@ class HeaderSection {
  $buttonsWrapper;
  visibility = new HeaderButtonVisibility;
  attachmentObserver = null;
+ $fallbackButton;
+ fallbackVisible = !1;
+ watchdogId = null;
+ observerDebounceId = null;
  constructor() {
   BxLogger.info(this.LOG_TAG, "constructor()"), this.$btnRemotePlay = createButton({
    classes: ["bx-header-remote-play-button", "bx-gone"],
@@ -9946,7 +9994,11 @@ class HeaderSection {
    style: 16 | 32 | 64 | 256,
    onClick: (e) => SettingsDialog.getInstance().show()
   });
-  this.$buttonsWrapper = CE("div", !1, !getGlobalPref("block.features").includes("remote-play") ? this.$btnRemotePlay : null, this.$btnSettings), BxEventBus.Script.on("xcloud.server", ({ status }) => {
+  this.$buttonsWrapper = CE("div", !1, !getGlobalPref("block.features").includes("remote-play") ? this.$btnRemotePlay : null, this.$btnSettings), this.$fallbackButton = CE("button", {
+   class: "bx-header-fallback-button",
+   title: t("better-xcloud"),
+   style: "position:fixed;top:64px;right:12px;z-index:2147483000;padding:8px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.55);background:rgba(16,124,16,.92);color:#fff;font-weight:700;font-size:14px;box-shadow:0 2px 10px rgba(0,0,0,.5);display:none;"
+  }, "⚙ " + t("better-xcloud")), this.$fallbackButton.addEventListener("click", () => SettingsDialog.getInstance().show()), BxEventBus.Script.on("xcloud.server", ({ status }) => {
    if (status === "ready") {
     STATES.isSignedIn = !0;
     let { label, source } = resolveHeaderLabel(getPreferredServerRegion(!0), t("better-xcloud"));
@@ -9957,7 +10009,7 @@ class HeaderSection {
    else if (status === "unavailable") {
     if (STATES.supportedRegion = !1, document.querySelector("div[class^=UnsupportedMarketPage-module__container]")) SettingsDialog.getInstance().show();
    }
-   this.visibility.onServerEvent(), $btnSettings.classList.remove("bx-gone"), BxLogger.info(this.LOG_TAG, "settings button shown (xcloud.server event: " + status + ")");
+   this.visibility.onServerEvent(), $btnSettings.classList.remove("bx-gone"), this.updateFallbackButton(), BxLogger.info(this.LOG_TAG, "settings button shown (xcloud.server event: " + status + ")");
   }), this.syncSettingsButtonFromState();
  }
  syncSettingsButtonFromState() {
@@ -9977,35 +10029,55 @@ class HeaderSection {
    }
   }, 500);
  }
+ isHeaderButtonVisible() {
+  let $header = document.querySelector(HeaderSection.HEADER_SELECTOR);
+  return !!$header && $header.contains(this.$buttonsWrapper) && !this.$btnSettings.classList.contains("bx-gone");
+ }
+ updateFallbackButton() {
+  if (document.body && !this.$fallbackButton.isConnected) document.body.appendChild(this.$fallbackButton);
+  let show = shouldShowFallbackButton(this.isHeaderButtonVisible(), STATES.isPlaying);
+  if (show === this.fallbackVisible) return;
+  if (this.fallbackVisible = show, this.$fallbackButton.style.display = show ? "block" : "none", show) headerAttachStats.recordFallbackShown(Date.now()), BxLogger.info(this.LOG_TAG, "fallback settings button shown (header button not visible)");
+  else BxLogger.info(this.LOG_TAG, "fallback settings button hidden (header button visible or streaming)");
+ }
+ startWatchdog() {
+  if (this.watchdogId !== null) return;
+  this.watchdogId = window.setInterval(() => {
+   let $header = document.querySelector(HeaderSection.HEADER_SELECTOR), inHeader = !!$header && $header.contains(this.$buttonsWrapper);
+   if (shouldRetryAttach(inHeader, STATES.isPlaying)) this.checkHeader("retry");
+   this.updateFallbackButton();
+  }, 1000), BxLogger.info(this.LOG_TAG, "header watchdog started (1s)");
+ }
  startAttachmentWatcher() {
-  if (this.attachmentObserver || typeof MutationObserver > "u") return;
+  if (this.startWatchdog(), this.updateFallbackButton(), this.attachmentObserver || typeof MutationObserver > "u") return;
   let observer = new MutationObserver(() => {
-   if (STATES.isPlaying) return;
-   let $header = document.querySelector(HeaderSection.HEADER_SELECTOR), containedInHeader = !!$header && $header.contains(this.$buttonsWrapper);
-   if (!headerAttachStats.needsReappend(this.$buttonsWrapper.isConnected, containedInHeader)) return;
-   headerAttachStats.recordDetectedMissing(Date.now()), BxLogger.info(this.LOG_TAG, "header attachment watcher: wrapper missing after re-render, re-appending"), this.checkHeader("observer");
-  }), $root = document.querySelector("#gamepass-root") ?? document.documentElement;
-  observer.observe($root, { childList: !0, subtree: !0 }), this.attachmentObserver = observer, BxLogger.info(this.LOG_TAG, "header attachment watcher started");
+   if (this.observerDebounceId !== null) return;
+   this.observerDebounceId = window.setTimeout(() => {
+    if (this.observerDebounceId = null, STATES.isPlaying) {
+     this.updateFallbackButton();
+     return;
+    }
+    let $header = document.querySelector(HeaderSection.HEADER_SELECTOR), containedInHeader = !!$header && $header.contains(this.$buttonsWrapper);
+    if (headerAttachStats.needsReappend(this.$buttonsWrapper.isConnected, containedInHeader)) headerAttachStats.recordDetectedMissing(Date.now()), BxLogger.info(this.LOG_TAG, "header attachment watcher: wrapper missing after re-render, re-appending"), this.checkHeader("observer");
+    this.updateFallbackButton();
+   }, 100);
+  });
+  observer.observe(document.documentElement, { childList: !0, subtree: !0 }), this.attachmentObserver = observer, headerAttachStats.recordObserverRoot(OBSERVER_ROOT_KIND), BxLogger.info(this.LOG_TAG, "header attachment watcher started (root: " + OBSERVER_ROOT_KIND + ")");
  }
  checkHeader = (reason = "first") => {
-  let $header = document.querySelector(HeaderSection.HEADER_SELECTOR);
-  if (!$header) {
-   BxLogger.info(this.LOG_TAG, "checkHeader: no header element yet");
-   return;
-  }
-  let $target = $header.querySelector("div[class*=EdgewaterHeader-module__rightSectionSpacing], div[class*=RemotePlayHeader-module__rightSectionSpacing]");
-  if (!$target) $target = document.querySelector("div[class^=UnsupportedMarketPage-module__buttons]");
+  let $header = document.querySelector(HeaderSection.HEADER_SELECTOR), $rightSection = $header?.querySelector("div[class*=EdgewaterHeader-module__rightSectionSpacing], div[class*=RemotePlayHeader-module__rightSectionSpacing]") ?? null, $unsupported = document.querySelector("div[class^=UnsupportedMarketPage-module__buttons]"), kind = resolveHeaderTargetKind(!!$rightSection, !!$header, !!$unsupported), $target = kind === "right-section" ? $rightSection : kind === "header" ? $header : kind === "unsupported-page" ? $unsupported : null;
   if (!$target) {
-   BxLogger.info(this.LOG_TAG, "checkHeader: no header target element yet");
+   if (headerAttachStats.recordFailureReason("no-header-target"), reason !== "retry") BxLogger.info(this.LOG_TAG, "checkHeader: no header target yet (fallback button covers settings)");
+   this.updateFallbackButton();
    return;
   }
   if (this.$buttonsWrapper.isConnected && $target.contains(this.$buttonsWrapper)) {
-   this.syncSettingsButtonFromState();
+   headerAttachStats.recordFailureReason(null), this.syncSettingsButtonFromState(), this.updateFallbackButton();
    return;
   }
-  $target.appendChild(this.$buttonsWrapper), headerAttachStats.recordAppend(reason);
+  $target.appendChild(this.$buttonsWrapper), headerAttachStats.recordAppend(reason), headerAttachStats.recordFailureReason(null);
   let stats = headerAttachStats.getStats();
-  if (BxLogger.info(this.LOG_TAG, "checkHeader: settings button appended to header (reason: " + reason + ", attach #" + stats.attachCount + ")"), this.syncSettingsButtonFromState(), !STATES.isSignedIn) BxEventBus.Script.emit("xcloud.server", { status: "signed-out" });
+  if (BxLogger.info(this.LOG_TAG, "checkHeader: settings button appended (target: " + kind + ", reason: " + reason + ", attach #" + stats.attachCount + ")"), this.syncSettingsButtonFromState(), this.updateFallbackButton(), !STATES.isSignedIn) BxEventBus.Script.emit("xcloud.server", { status: "signed-out" });
  };
  showRemotePlayButton() {
   this.$btnRemotePlay?.classList.remove("bx-gone");

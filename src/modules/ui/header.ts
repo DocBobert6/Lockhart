@@ -14,7 +14,7 @@ import { BxEventBus } from "@/utils/bx-event-bus";
 import { BlockFeature } from "@/enums/pref-values";
 import { Toast } from "@/utils/toast";
 import { HeaderButtonVisibility, isLoginResolved } from "./header-visibility";
-import { headerAttachStats, resolveHeaderLabel, type HeaderAttachReason } from "./header-attachment";
+import { headerAttachStats, resolveHeaderLabel, resolveHeaderTargetKind, shouldShowFallbackButton, shouldRetryAttach, OBSERVER_ROOT_KIND, type HeaderAttachReason } from "./header-attachment";
 
 export class HeaderSection {
     private static instance: HeaderSection;
@@ -31,6 +31,17 @@ export class HeaderSection {
 
     /** Persistent re-append watcher (Build 3.2) — null until started. */
     private attachmentObserver: MutationObserver | null = null;
+
+    /**
+     * Floating fallback settings button (Build 4.1): appended to
+     * document.body, OUTSIDE React's tree, visible whenever the
+     * header button is not. The lockout-proof path — even if
+     * every header theory is wrong, Settings stays reachable.
+     */
+    private $fallbackButton: HTMLElement;
+    private fallbackVisible = false;
+    private watchdogId: number | null = null;
+    private observerDebounceId: number | null = null;
 
     constructor() {
         BxLogger.info(this.LOG_TAG, 'constructor()');
@@ -58,6 +69,16 @@ export class HeaderSection {
             !getGlobalPref(GlobalPref.BLOCK_FEATURES).includes(BlockFeature.REMOTE_PLAY) ? this.$btnRemotePlay : null,
             this.$btnSettings,
         );
+
+        this.$fallbackButton = CE('button', {
+            class: 'bx-header-fallback-button',
+            title: t('better-xcloud'),
+            style: 'position:fixed;top:64px;right:12px;z-index:2147483000;' +
+                'padding:8px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.55);' +
+                'background:rgba(16,124,16,.92);color:#fff;font-weight:700;font-size:14px;' +
+                'box-shadow:0 2px 10px rgba(0,0,0,.5);display:none;',
+        }, '⚙ ' + t('better-xcloud'));
+        this.$fallbackButton.addEventListener('click', () => SettingsDialog.getInstance().show());
 
         BxEventBus.Script.on('xcloud.server', ({status}) => {
             if (status === 'ready') {
@@ -87,6 +108,7 @@ export class HeaderSection {
 
             this.visibility.onServerEvent();
             $btnSettings.classList.remove('bx-gone');
+            this.updateFallbackButton();
             BxLogger.info(this.LOG_TAG, 'settings button shown (xcloud.server event: ' + status + ')');
         });
 
@@ -151,6 +173,60 @@ export class HeaderSection {
         }, 500);
     }
 
+    /** Header button actually visible to the user right now. */
+    private isHeaderButtonVisible(): boolean {
+        const $header = document.querySelector(HeaderSection.HEADER_SELECTOR);
+        return !!$header
+            && $header.contains(this.$buttonsWrapper)
+            && !this.$btnSettings.classList.contains('bx-gone');
+    }
+
+    /**
+     * Sync the floating fallback button (Build 4.1): appended to
+     * document.body (outside React's tree, re-appended if wiped),
+     * shown exactly when the header button is not visible and no
+     * stream is running. Transitions are counted for the probe.
+     */
+    private updateFallbackButton() {
+        if (document.body && !this.$fallbackButton.isConnected) {
+            document.body.appendChild(this.$fallbackButton);
+        }
+        const show = shouldShowFallbackButton(this.isHeaderButtonVisible(), STATES.isPlaying);
+        if (show === this.fallbackVisible) {
+            return;
+        }
+        this.fallbackVisible = show;
+        this.$fallbackButton.style.display = show ? 'block' : 'none';
+        if (show) {
+            headerAttachStats.recordFallbackShown(Date.now());
+            BxLogger.info(this.LOG_TAG, 'fallback settings button shown (header button not visible)');
+        } else {
+            BxLogger.info(this.LOG_TAG, 'fallback settings button hidden (header button visible or streaming)');
+        }
+    }
+
+    /**
+     * 1s watchdog (Build 4.1): while the wrapper is missing and
+     * no stream is running, retry checkHeader(); once attached it
+     * idles to a cheap visibility sync. It never fully stops, so
+     * a later wipe is always noticed even if the MutationObserver
+     * died — and the fallback button covers the gap meanwhile.
+     */
+    private startWatchdog() {
+        if (this.watchdogId !== null) {
+            return;
+        }
+        this.watchdogId = window.setInterval(() => {
+            const $header = document.querySelector(HeaderSection.HEADER_SELECTOR);
+            const inHeader = !!$header && $header.contains(this.$buttonsWrapper);
+            if (shouldRetryAttach(inHeader, STATES.isPlaying)) {
+                this.checkHeader('retry');
+            }
+            this.updateFallbackButton();
+        }, 1000);
+        BxLogger.info(this.LOG_TAG, 'header watchdog started (1s)');
+    }
+
     /**
      * Persistent re-append watcher (Build 3.2). Test 3 proved a
      * one-shot append is not enough: the button SHOWED for ~1
@@ -172,73 +248,95 @@ export class HeaderSection {
      * and the GameBar settings action covers settings mid-game.
      */
     startAttachmentWatcher() {
+        // Watchdog + fallback run regardless of MutationObserver
+        // support: they are the lockout-proof path (Build 4.1).
+        this.startWatchdog();
+        this.updateFallbackButton();
+
         if (this.attachmentObserver || typeof MutationObserver === 'undefined') {
             return;
         }
 
         const observer = new MutationObserver(() => {
-            // During a stream the header is gone; the GameBar
-            // settings action (Build 3.1) covers settings there.
-            if (STATES.isPlaying) {
+            // Coalesce mutation storms (library boot) into one
+            // check per 100ms; the watchdog is the backstop.
+            if (this.observerDebounceId !== null) {
                 return;
             }
-
-            const $header = document.querySelector(HeaderSection.HEADER_SELECTOR);
-            const containedInHeader = !!$header && $header.contains(this.$buttonsWrapper);
-            if (!headerAttachStats.needsReappend(this.$buttonsWrapper.isConnected, containedInHeader)) {
-                return;
-            }
-
-            // The wrapper was wiped by a header re-render.
-            headerAttachStats.recordDetectedMissing(Date.now());
-            BxLogger.info(this.LOG_TAG, 'header attachment watcher: wrapper missing after re-render, re-appending');
-            this.checkHeader('observer');
+            this.observerDebounceId = window.setTimeout(() => {
+                this.observerDebounceId = null;
+                if (STATES.isPlaying) {
+                    this.updateFallbackButton();
+                    return;
+                }
+                const $header = document.querySelector(HeaderSection.HEADER_SELECTOR);
+                const containedInHeader = !!$header && $header.contains(this.$buttonsWrapper);
+                if (headerAttachStats.needsReappend(this.$buttonsWrapper.isConnected, containedInHeader)) {
+                    headerAttachStats.recordDetectedMissing(Date.now());
+                    BxLogger.info(this.LOG_TAG, 'header attachment watcher: wrapper missing after re-render, re-appending');
+                    this.checkHeader('observer');
+                }
+                this.updateFallbackButton();
+            }, 100);
         });
 
-        // #gamepass-root may not exist yet at document-start;
-        // observe the document root so the watcher is live
-        // before the header mounts.
-        const $root = document.querySelector('#gamepass-root') ?? document.documentElement;
-        observer.observe($root, { childList: true, subtree: true });
+        // Build 4.1: root on document.documentElement, NEVER on
+        // #gamepass-root. The 3.2 observer captured that node
+        // once; if React replaces it, the observer watches a
+        // detached tree and never fires again — the prime
+        // suspect for the Build 4 disappearance.
+        observer.observe(document.documentElement, { childList: true, subtree: true });
         this.attachmentObserver = observer;
-        BxLogger.info(this.LOG_TAG, 'header attachment watcher started');
+        headerAttachStats.recordObserverRoot(OBSERVER_ROOT_KIND);
+        BxLogger.info(this.LOG_TAG, 'header attachment watcher started (root: ' + OBSERVER_ROOT_KIND + ')');
     }
 
     checkHeader = (reason: HeaderAttachReason = 'first') => {
         const $header = document.querySelector(HeaderSection.HEADER_SELECTOR);
-        if (!$header) {
-            BxLogger.info(this.LOG_TAG, 'checkHeader: no header element yet');
+        const $rightSection = $header?.querySelector('div[class*=EdgewaterHeader-module__rightSectionSpacing], div[class*=RemotePlayHeader-module__rightSectionSpacing]') ?? null;
+        const $unsupported = document.querySelector('div[class^=UnsupportedMarketPage-module__buttons]');
+
+        // Build 4.1 target fallback chain: right-section ->
+        // header element itself -> unsupported-page buttons.
+        // Never silently give up while a header exists (the 3.2
+        // code returned forever when its one selector missed).
+        const kind = resolveHeaderTargetKind(!!$rightSection, !!$header, !!$unsupported);
+        const $target = kind === 'right-section' ? $rightSection
+            : kind === 'header' ? $header
+            : kind === 'unsupported-page' ? $unsupported
+            : null;
+
+        if (!$target) {
+            headerAttachStats.recordFailureReason('no-header-target');
+            if (reason !== 'retry') {
+                BxLogger.info(this.LOG_TAG, 'checkHeader: no header target yet (fallback button covers settings)');
+            }
+            this.updateFallbackButton();
             return;
         }
 
-        let $target = $header.querySelector('div[class*=EdgewaterHeader-module__rightSectionSpacing], div[class*=RemotePlayHeader-module__rightSectionSpacing]');
-        if (!$target) {
-            $target = document.querySelector('div[class^=UnsupportedMarketPage-module__buttons]');
-        }
-
-        if (!$target) {
-            BxLogger.info(this.LOG_TAG, 'checkHeader: no header target element yet');
-            return;
-        }
-
-        // Already attached inside this header (e.g. a history
+        // Already attached inside this target (e.g. a history
         // change re-ran checkHeader): do not count a second
         // append, but still re-sync the label — login may have
         // resolved since the first append.
         if (this.$buttonsWrapper.isConnected && $target.contains(this.$buttonsWrapper)) {
+            headerAttachStats.recordFailureReason(null);
             this.syncSettingsButtonFromState();
+            this.updateFallbackButton();
             return;
         }
 
         // Add the Settings button to the web page
         $target.appendChild(this.$buttonsWrapper);
         headerAttachStats.recordAppend(reason);
+        headerAttachStats.recordFailureReason(null);
         const stats = headerAttachStats.getStats();
-        BxLogger.info(this.LOG_TAG, 'checkHeader: settings button appended to header (reason: ' + reason + ', attach #' + stats.attachCount + ')');
+        BxLogger.info(this.LOG_TAG, 'checkHeader: settings button appended (target: ' + kind + ', reason: ' + reason + ', attach #' + stats.attachCount + ')');
 
         // A re-rendered header must not wait for an event that
         // already fired — sync from state (see constructor).
         this.syncSettingsButtonFromState();
+        this.updateFallbackButton();
 
         if (!STATES.isSignedIn) {
             BxEventBus.Script.emit('xcloud.server', { status: 'signed-out' });

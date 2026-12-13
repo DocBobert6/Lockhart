@@ -1,4 +1,5 @@
 import { ALL_PREFS, GlobalPref, StorageKey, StreamPref, type AnyPref } from "@/enums/pref-keys";
+import { BxLogger } from "./bx-logger";
 import type { PrefInfo, SettingActionOrigin } from "@/types/setting-definition";
 import { GlobalSettingsStorage } from "./settings-storages/global-settings-storage";
 import { StreamSettingsStorage } from "./settings-storages/stream-settings-storage";
@@ -71,8 +72,25 @@ export function getPrefInfo(prefKey: AnyPref): PrefInfo {
         }
     }
 
-    alert('Missing pref definition: ' + prefKey);
-    return {} as PrefInfo;
+    // Build 4.1: a missing ALL_PREFS entry must never lock
+    // Settings behind a blocking alert (device verdict
+    // 2026-12-13: "Missing pref definition: haptics.enabled").
+    // Recover the definition from whichever storage has it;
+    // only if neither does, log and return a safe stub so the
+    // dialog still opens with that one row degraded.
+    BxLogger.error('PrefUtils', 'Missing pref definition (not in ALL_PREFS): ' + prefKey);
+    const globalDefinition = STORAGE.Global.findDefinition(prefKey as GlobalPref);
+    if (globalDefinition) {
+        return { storage: STORAGE.Global, definition: globalDefinition };
+    }
+    const streamDefinition = STORAGE.Stream.findDefinition(prefKey as StreamPref);
+    if (streamDefinition) {
+        return { storage: STORAGE.Stream, definition: streamDefinition };
+    }
+    return {
+        storage: STORAGE.Global,
+        definition: { label: String(prefKey), default: undefined } as PrefInfo['definition'],
+    };
 }
 
 export function setPref(prefKey: AnyPref, value: any, origin: SettingActionOrigin) {

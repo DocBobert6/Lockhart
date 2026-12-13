@@ -14,7 +14,7 @@
  * one.
  */
 import { describe, test, expect } from 'bun:test';
-import { HeaderAttachmentTracker, resolveHeaderLabel } from './header-attachment';
+import { HeaderAttachmentTracker, resolveHeaderLabel, resolveHeaderTargetKind, shouldShowFallbackButton, shouldRetryAttach, OBSERVER_ROOT_KIND } from './header-attachment';
 
 describe('header-attachment', () => {
     test('attached inside the header: no re-append needed', () => {
@@ -67,6 +67,47 @@ describe('header-attachment', () => {
 
     test('stats start at zero appends, no removal seen', () => {
         const tracker = new HeaderAttachmentTracker();
-        expect(tracker.getStats()).toEqual({ attachCount: 0, lastRemovedAt: null, lastReason: null });
+        expect(tracker.getStats()).toEqual({ attachCount: 0, lastRemovedAt: null, lastReason: null, fallbackShownCount: 0, lastFallbackShownAt: null, observerRoot: null, lastFailureReason: null });
+    });
+});
+
+describe('header fallback (Build 4.1 lockout-proofing)', () => {
+    test('target chain: right-section wins, header itself next, never give up while a header exists', () => {
+        expect(resolveHeaderTargetKind(true, true, false)).toBe('right-section');
+        expect(resolveHeaderTargetKind(false, true, false)).toBe('header');
+        expect(resolveHeaderTargetKind(false, false, true)).toBe('unsupported-page');
+        expect(resolveHeaderTargetKind(false, false, false)).toBe('none');
+    });
+
+    test('fallback shows exactly when the header button is not visible and not streaming', () => {
+        expect(shouldShowFallbackButton(false, false)).toBe(true);
+        expect(shouldShowFallbackButton(true, false)).toBe(false);
+        expect(shouldShowFallbackButton(false, true)).toBe(false);
+        expect(shouldShowFallbackButton(true, true)).toBe(false);
+    });
+
+    test('watchdog retries only while missing and not streaming', () => {
+        expect(shouldRetryAttach(false, false)).toBe(true);
+        expect(shouldRetryAttach(true, false)).toBe(false);
+        expect(shouldRetryAttach(false, true)).toBe(false);
+    });
+
+    test('observer roots on documentElement, never a replaceable app node', () => {
+        expect(OBSERVER_ROOT_KIND).toBe('documentElement');
+    });
+
+    test('probe stats record fallback, observer root and failure reason', () => {
+        const tracker = new HeaderAttachmentTracker();
+        tracker.recordObserverRoot('documentElement');
+        tracker.recordFailureReason('no-header');
+        tracker.recordFallbackShown(5_000);
+        tracker.recordFallbackShown(9_000);
+        const stats = tracker.getStats();
+        expect(stats.observerRoot).toBe('documentElement');
+        expect(stats.lastFailureReason).toBe('no-header');
+        expect(stats.fallbackShownCount).toBe(2);
+        expect(stats.lastFallbackShownAt).toBe(9_000);
+        tracker.recordFailureReason(null);
+        expect(tracker.getStats().lastFailureReason).toBeNull();
     });
 });

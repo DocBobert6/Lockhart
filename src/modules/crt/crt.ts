@@ -28,6 +28,7 @@ import {
     isPillTap,
     pillSizeFromGrip,
     PILL_BASE_HEIGHT,
+    CRT_Z,
     PILL_BASE_WIDTH,
     type CrtAspect,
     type PillState,
@@ -216,6 +217,10 @@ export class CrtModule {
     private rafId = 0;
     private boundResize = () => this.layout();
     private pill: HTMLDivElement | null = null;
+    /** TAK touch-controls container we raised above the CRT
+     *  canvas (Build 4.1), with its original inline style. */
+    private raisedTouchContainer: HTMLElement | null = null;
+    private origTouchContainerStyle: string | null = null;
     private panel: HTMLDivElement | null = null;
     private panelOpen = false;
 
@@ -317,7 +322,7 @@ export class CrtModule {
         }
         const canvas = document.createElement('canvas');
         canvas.id = 'lockhart-crt-canvas';
-        canvas.style.cssText = 'position:fixed;pointer-events:none;z-index:90;background:#000;';
+        canvas.style.cssText = `position:fixed;pointer-events:none;z-index:${CRT_Z.canvas};background:#000;`;
         document.body.appendChild(canvas);
         this.canvas = canvas;
         this.gl = null;
@@ -392,7 +397,7 @@ export class CrtModule {
         }
         const overlay = document.createElement('div');
         overlay.id = 'lockhart-crt-overlay';
-        overlay.style.cssText = 'position:fixed;pointer-events:none;z-index:91;'
+        overlay.style.cssText = `position:fixed;pointer-events:none;z-index:${CRT_Z.overlay};`
             + 'background:'
             + 'repeating-linear-gradient(0deg, rgba(0,0,0,0.28) 0px, rgba(0,0,0,0.28) 1px, transparent 1px, transparent 3px),'
             + 'repeating-linear-gradient(90deg, rgba(255,0,0,0.06) 0px, rgba(0,255,0,0.06) 1px, rgba(0,0,255,0.06) 2px, transparent 3px),'
@@ -432,7 +437,45 @@ export class CrtModule {
         if (this.overlay) {
             this.overlay.style.display = 'none';
         }
+        this.restoreTouchControls();
         this.renderer = 'none';
+    }
+
+    /**
+     * Raise Microsoft's touch-controls (TAK) container above the
+     * CRT canvas (Build 4.1). Device proof 2026-12-13: controls
+     * rendered UNDER the CRT picture, stick/X half-hidden behind
+     * the box edges. The container is the parent of
+     * #BabylonCanvasContainer-main — the same node
+     * TouchController toggles for visibility, so identification
+     * is proven in existing code. Only z-index (and position if
+     * static) change; touch input, GameBar and stats are
+     * untouched. Original inline style restored on stop.
+     * Called from layout(), so a recreated container is re-raised.
+     */
+    private raiseTouchControls() {
+        const container = document.querySelector('#BabylonCanvasContainer-main')?.parentElement as HTMLElement | null;
+        if (!container) {
+            return;
+        }
+        if (this.raisedTouchContainer !== container) {
+            this.restoreTouchControls();
+            this.raisedTouchContainer = container;
+            this.origTouchContainerStyle = container.style.cssText;
+            BxLogger.info('CRT', 'touch controls container raised above CRT canvas (z-index ' + CRT_Z.touchControls + ')');
+        }
+        if (getComputedStyle(container).position === 'static') {
+            container.style.position = 'relative';
+        }
+        container.style.zIndex = String(CRT_Z.touchControls);
+    }
+
+    private restoreTouchControls() {
+        if (this.raisedTouchContainer && this.origTouchContainerStyle !== null) {
+            this.raisedTouchContainer.style.cssText = this.origTouchContainerStyle;
+        }
+        this.raisedTouchContainer = null;
+        this.origTouchContainerStyle = null;
     }
 
     private layout() {
@@ -453,6 +496,7 @@ export class CrtModule {
             this.origVideoStyle = this.video.style.cssText;
         }
         this.hideClarityCanvas();
+        this.raiseTouchControls();
 
         if (this.glFails < 3 && this.initGl()) {
             this.renderer = 'webgl';
@@ -495,7 +539,7 @@ export class CrtModule {
         video.style.height = `${box.height}px`;
         video.style.objectFit = 'fill';
         video.style.opacity = '1';
-        video.style.zIndex = '89';
+        video.style.zIndex = String(CRT_Z.video);
     }
 
     private detectBars() {
@@ -619,7 +663,7 @@ export class CrtModule {
         const pill = document.createElement('div');
         pill.id = 'lockhart-crt-pill';
         pill.textContent = 'CRT';
-        pill.style.cssText = 'position:fixed;z-index:990;touch-action:none;'
+        pill.style.cssText = `position:fixed;z-index:${CRT_Z.pill};touch-action:none;`
             + 'display:flex;align-items:center;justify-content:center;'
             + 'background:rgba(16,20,24,.72);color:#fff;font:700 13px sans-serif;'
             + 'border:2px solid rgba(255,255,255,.55);border-radius:999px;'
@@ -745,7 +789,7 @@ export class CrtModule {
         if (!this.panel?.isConnected) {
             const panel = document.createElement('div');
             panel.id = 'lockhart-crt-panel';
-            panel.style.cssText = 'position:fixed;z-index:995;min-width:230px;'
+            panel.style.cssText = `position:fixed;z-index:${CRT_Z.panel};min-width:230px;`
                 + 'background:rgba(14,18,22,.94);color:#fff;font:14px sans-serif;'
                 + 'border:1px solid rgba(255,255,255,.35);border-radius:12px;'
                 + 'padding:10px;user-select:none;-webkit-user-select:none;';

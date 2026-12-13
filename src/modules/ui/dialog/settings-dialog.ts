@@ -627,7 +627,7 @@ export class SettingsDialog extends NavigationDialog {
             $parent.appendChild(CE('div', {
                 class: 'bx-settings-note',
                 style: 'font-size:.85rem;opacity:.75;word-break:break-word;',
-            }, `Header button: attached ${attach.attachCount}×${attach.lastRemovedAt !== null ? `, last wiped ${new Date(attach.lastRemovedAt).toLocaleTimeString()}` : ', never wiped'}`));
+            }, `Header button: attached ${attach.attachCount}×${attach.lastRemovedAt !== null ? `, last wiped ${new Date(attach.lastRemovedAt).toLocaleTimeString()}` : ', never wiped'}; fallback shown ${attach.fallbackShownCount}×${attach.lastFallbackShownAt !== null ? ` (last ${new Date(attach.lastFallbackShownAt).toLocaleTimeString()})` : ''}; observer root: ${attach.observerRoot ?? 'not started'}; last attach failure: ${attach.lastFailureReason ?? 'none'}`));
         }],
     }] : [];
 

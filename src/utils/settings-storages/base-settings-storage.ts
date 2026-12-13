@@ -54,13 +54,22 @@ export class BaseSettingsStorage<T extends AnyPref> {
         return settings;
     }
 
+    /** Definition if this storage has one, else null. Never alerts. */
+    findDefinition(key: T): SettingDefinition | null {
+        return this.definitions[key] ?? null;
+    }
+
     getDefinition(key: T) {
-        if (!this.definitions[key]) {
-            alert('Request invalid definition: ' + key);
-            return {} as SettingDefinition;
+        const definition = this.findDefinition(key);
+        if (!definition) {
+            // Build 4.1: non-blocking log + safe stub. A missing
+            // definition degrades one settings row; it must
+            // never lock the whole dialog behind an alert.
+            console.error('[Lockhart] Request invalid definition: ' + key);
+            return { label: String(key), default: undefined } as SettingDefinition;
         }
 
-        return this.definitions[key];
+        return definition;
     }
 
     hasSetting(key: T): boolean {

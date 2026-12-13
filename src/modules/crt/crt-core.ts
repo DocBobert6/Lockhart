@@ -262,3 +262,20 @@ export function isPillTap(dxPx: number, dyPx: number, durationMs: number): boole
 export function pillSizeFromGrip(startSize: number, dxPx: number): number {
     return Math.max(50, Math.min(200, Math.round(startSize + dxPx * 0.6)));
 }
+
+/**
+ * Stacking order while CRT is active (Build 4.1). Device proof
+ * 2026-12-13 (GTA IV): Microsoft's touch controls rendered UNDER
+ * the CRT picture — left stick and X button half-hidden behind
+ * the box edges. The TAK container is therefore raised above
+ * the CRT canvas/overlay, but stays below the CRT pill/panel
+ * and the settings dialog.
+ */
+export const CRT_Z = {
+    video: 89,
+    canvas: 90,
+    overlay: 91,
+    touchControls: 200,
+    pill: 990,
+    panel: 995,
+} as const;

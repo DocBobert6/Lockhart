@@ -23,7 +23,7 @@
  */
 
 /** Why a (re-)append happened — logged on every append. */
-export type HeaderAttachReason = 'first' | 'observer' | 'history';
+export type HeaderAttachReason = 'first' | 'observer' | 'history' | 'retry';
 
 /**
  * Pick the header button's label, and say which source won.
@@ -52,6 +52,11 @@ export class HeaderAttachmentTracker {
     private attachCount = 0;
     private lastRemovedAt: number | null = null;
     private lastReason: HeaderAttachReason | null = null;
+    // Build 4.1 probe fields.
+    private fallbackShownCount = 0;
+    private lastFallbackShownAt: number | null = null;
+    private observerRoot: string | null = null;
+    private lastFailureReason: string | null = null;
 
     /**
      * True when the wrapper must be (re-)appended: it is no
@@ -73,11 +78,39 @@ export class HeaderAttachmentTracker {
         this.lastReason = reason;
     }
 
-    getStats(): { attachCount: number; lastRemovedAt: number | null; lastReason: HeaderAttachReason | null } {
+    /** The floating fallback button became visible (transition). */
+    recordFallbackShown(now: number): void {
+        this.fallbackShownCount++;
+        this.lastFallbackShownAt = now;
+    }
+
+    /** Which node the MutationObserver is rooted on. */
+    recordObserverRoot(root: string): void {
+        this.observerRoot = root;
+    }
+
+    /** Why the last checkHeader() could not attach (null = attached). */
+    recordFailureReason(reason: string | null): void {
+        this.lastFailureReason = reason;
+    }
+
+    getStats(): {
+        attachCount: number;
+        lastRemovedAt: number | null;
+        lastReason: HeaderAttachReason | null;
+        fallbackShownCount: number;
+        lastFallbackShownAt: number | null;
+        observerRoot: string | null;
+        lastFailureReason: string | null;
+    } {
         return {
             attachCount: this.attachCount,
             lastRemovedAt: this.lastRemovedAt,
             lastReason: this.lastReason,
+            fallbackShownCount: this.fallbackShownCount,
+            lastFallbackShownAt: this.lastFallbackShownAt,
+            observerRoot: this.observerRoot,
+            lastFailureReason: this.lastFailureReason,
         };
     }
 }
@@ -89,3 +122,69 @@ export class HeaderAttachmentTracker {
  * here: this file imports nothing, so no import cycle.)
  */
 export const headerAttachStats = new HeaderAttachmentTracker();
+
+/* ------------------------------------------------------------------ */
+/* Build 4.1 — lockout-proof settings access.                          */
+/*                                                                     */
+/* Build 4 device verdict (2026-12-13): the header button showed      */
+/* for a second on the library page, disappeared, and Settings was    */
+/* unreachable — the same failure as Test 3, so the 3.2 observer      */
+/* re-append did not hold on device. Audit of the 3.2 code:           */
+/*  1. The observer rooted on `#gamepass-root` captured once; if       */
+/*     React replaces that node, it watches a detached tree forever.  */
+/*  2. checkHeader() gave up silently when its right-section          */
+/*     selector missed the re-rendered header; nothing retried.       */
+/*  3. STATES.isPlaying gates the observer; a stuck-true flag would   */
+/*     disable re-append permanently.                                 */
+/*  4. The header selector itself may stop matching after re-render.  */
+/*                                                                     */
+/* 4.1 answers all four, belt and braces: observer rooted on          */
+/* document.documentElement, target fallback chain, a 1s watchdog     */
+/* retry, and a floating fallback settings button outside React's     */
+/* tree that is visible whenever the header button is not. Even if    */
+/* every header theory is wrong, Settings stays reachable.            */
+/* ------------------------------------------------------------------ */
+
+/** Where checkHeader() will append the wrapper, in preference order. */
+export type HeaderTargetKind = 'right-section' | 'header' | 'unsupported-page' | 'none';
+
+/**
+ * Target fallback chain: the header's right section if it exists,
+ * else the header element itself (never silently give up while a
+ * header exists), else the unsupported-market page's buttons.
+ */
+export function resolveHeaderTargetKind(
+    hasRightSection: boolean,
+    hasHeader: boolean,
+    hasUnsupportedButtons: boolean,
+): HeaderTargetKind {
+    if (hasRightSection) return 'right-section';
+    if (hasHeader) return 'header';
+    if (hasUnsupportedButtons) return 'unsupported-page';
+    return 'none';
+}
+
+/**
+ * The floating fallback button shows exactly when the header
+ * button is not visible and no stream is running (mid-stream the
+ * GameBar settings action covers it). No duplicates: header
+ * button visible => fallback hidden.
+ */
+export function shouldShowFallbackButton(headerButtonVisible: boolean, isPlaying: boolean): boolean {
+    return !headerButtonVisible && !isPlaying;
+}
+
+/**
+ * Watchdog decision (1s tick): re-run checkHeader() only while
+ * the wrapper is missing and no stream is running; idle (cheap
+ * visibility sync only) once attached. The watchdog itself never
+ * stops, so a later wipe is always noticed even if the
+ * MutationObserver died with a replaced root.
+ */
+export function shouldRetryAttach(wrapperInHeader: boolean, isPlaying: boolean): boolean {
+    return !wrapperInHeader && !isPlaying;
+}
+
+/** Observer root is always the document element — never a
+ *  replaceable app node like #gamepass-root. */
+export const OBSERVER_ROOT_KIND = 'documentElement' as const;

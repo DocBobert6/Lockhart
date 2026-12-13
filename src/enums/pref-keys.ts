@@ -270,6 +270,8 @@ export const ALL_PREFS: {
         GlobalPref.BLOCK_TRACKING,
         GlobalPref.GAME_BAR_POSITION,
         GlobalPref.GAME_FORTNITE_FORCE_CONSOLE,
+        GlobalPref.HAPTICS_ENABLED,
+        GlobalPref.HAPTICS_STRENGTH,
         GlobalPref.LOADING_SCREEN_GAME_ART,
         GlobalPref.LOADING_SCREEN_ROCKET,
         GlobalPref.LOADING_SCREEN_SHOW_WAIT_TIME,

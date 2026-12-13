@@ -1,5 +1,5 @@
 import type { BaseSettingsStorage } from "@/utils/settings-storages/base-settings-storage";
-import type { BlockFeature, CodecProfile, DeviceVibrationMode, GameBarPosition, LoadingScreenRocket, NativeMkbMode, StreamPlayerType, StreamResolution, StreamStat, StreamStatPosition, StreamVideoProcessing, StreamVideoProcessingMode, TouchControllerMode, TouchControllerStyleCustom, TouchControllerStyleStandard, UiLayout, UiSection, UiTheme, VideoPosition, VideoPowerPreference, VideoRatio } from "./pref-values"
+import type { BlockFeature, CodecProfile, CrtAspect, CrtPreset, DeviceVibrationMode, GameBarPosition, LoadingScreenRocket, NativeMkbMode, StreamPlayerType, StreamResolution, StreamStat, StreamStatPosition, StreamVideoProcessing, StreamVideoProcessingMode, TouchControllerMode, TouchControllerStyleCustom, TouchControllerStyleStandard, UiLayout, UiSection, UiTheme, VideoPosition, VideoPowerPreference, VideoRatio } from "./pref-values"
 
 export const enum StorageKey {
     GLOBAL = 'Lockhart',
@@ -174,6 +174,25 @@ export const enum StreamPref {
     VIDEO_SATURATION = 'video.saturation',
     VIDEO_POSITION = 'video.position',
 
+    // CRT / Tube (Build 4, TubePlay merge)
+    CRT_ASPECT = 'crt.aspect',
+    CRT_BLEND = 'crt.blend',
+    CRT_PANORAMA = 'crt.panorama',
+    CRT_SHADER = 'crt.shader',
+    CRT_PRESET = 'crt.preset',
+    CRT_MASK = 'crt.mask',
+    CRT_CURVATURE = 'crt.curvature',
+    CRT_SCANLINES = 'crt.scanlines',
+    CRT_BLOOM = 'crt.bloom',
+    CRT_GAMMA = 'crt.gamma',
+    CRT_TEMPERATURE = 'crt.temperature',
+    CRT_OVERSCAN = 'crt.overscan',
+    CRT_PILL_ENABLED = 'crt.pill.enabled',
+    CRT_PILL_OPACITY = 'crt.pill.opacity',
+    CRT_PILL_SIZE = 'crt.pill.size',
+    CRT_PILL_X = 'crt.pill.x',
+    CRT_PILL_Y = 'crt.pill.y',
+
     AUDIO_VOLUME = 'audio.volume',
 
     STATS_ITEMS = 'stats.items',
@@ -219,6 +238,23 @@ export type StreamPrefTypeMap = {
     [StreamPref.VIDEO_RATIO]: VideoRatio;
     [StreamPref.VIDEO_SATURATION]: number;
     [StreamPref.VIDEO_SHARPNESS]: number;
+    [StreamPref.CRT_ASPECT]: CrtAspect;
+    [StreamPref.CRT_BLEND]: number;
+    [StreamPref.CRT_PANORAMA]: boolean;
+    [StreamPref.CRT_SHADER]: boolean;
+    [StreamPref.CRT_PRESET]: CrtPreset;
+    [StreamPref.CRT_MASK]: number;
+    [StreamPref.CRT_CURVATURE]: number;
+    [StreamPref.CRT_SCANLINES]: number;
+    [StreamPref.CRT_BLOOM]: number;
+    [StreamPref.CRT_GAMMA]: number;
+    [StreamPref.CRT_TEMPERATURE]: number;
+    [StreamPref.CRT_OVERSCAN]: number;
+    [StreamPref.CRT_PILL_ENABLED]: boolean;
+    [StreamPref.CRT_PILL_OPACITY]: number;
+    [StreamPref.CRT_PILL_SIZE]: number;
+    [StreamPref.CRT_PILL_X]: number;
+    [StreamPref.CRT_PILL_Y]: number;
 }
 
 export type AllPrefs = GlobalPref | StreamPref;
@@ -311,6 +347,23 @@ export const ALL_PREFS: {
         StreamPref.VIDEO_RATIO,
         StreamPref.VIDEO_SATURATION,
         StreamPref.VIDEO_SHARPNESS,
+        StreamPref.CRT_ASPECT,
+        StreamPref.CRT_BLEND,
+        StreamPref.CRT_PANORAMA,
+        StreamPref.CRT_SHADER,
+        StreamPref.CRT_PRESET,
+        StreamPref.CRT_MASK,
+        StreamPref.CRT_CURVATURE,
+        StreamPref.CRT_SCANLINES,
+        StreamPref.CRT_BLOOM,
+        StreamPref.CRT_GAMMA,
+        StreamPref.CRT_TEMPERATURE,
+        StreamPref.CRT_OVERSCAN,
+        StreamPref.CRT_PILL_ENABLED,
+        StreamPref.CRT_PILL_OPACITY,
+        StreamPref.CRT_PILL_SIZE,
+        StreamPref.CRT_PILL_X,
+        StreamPref.CRT_PILL_Y,
     ],
 } as const;
 

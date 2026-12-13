@@ -14,6 +14,7 @@ import { t } from "@/utils/translation";
 import { BxSelectElement } from "@/web-components/bx-select";
 import { XboxApi } from "@/utils/xbox-api";
 import { EmulatedMkbHandler } from "./mkb/mkb-handler";
+import { CrtModule, applyCrtPreset } from "./crt/crt";
 
 type SettingType = Partial<{
     hidden: true;
@@ -111,6 +112,66 @@ export class SettingsManager {
         [StreamPref.VIDEO_POSITION]: {
             onChange: updateVideoPlayer,
         },
+        // CRT / Tube (Build 4). Every CRT pref needs an entry here:
+        // updateStreamElement assumes SETTINGS[key] exists when a
+        // setting changes before the dialog has rendered its row.
+        [StreamPref.CRT_ASPECT]: {
+            onChange: () => CrtModule.getInstance().refresh(),
+            onChangeUi: onChangeVideoPlayerType,
+        },
+        [StreamPref.CRT_BLEND]: {
+            onChange: () => CrtModule.getInstance().refresh(),
+        },
+        [StreamPref.CRT_PANORAMA]: {
+            onChange: () => CrtModule.getInstance().refresh(),
+        },
+        [StreamPref.CRT_SHADER]: {
+            onChange: () => CrtModule.getInstance().refresh(),
+            onChangeUi: onChangeVideoPlayerType,
+        },
+        [StreamPref.CRT_PRESET]: {
+            onChange: () => {
+                applyCrtPreset();
+                CrtModule.getInstance().refresh();
+            },
+        },
+        [StreamPref.CRT_MASK]: {
+            onChange: () => CrtModule.getInstance().refresh(),
+        },
+        [StreamPref.CRT_CURVATURE]: {
+            onChange: () => CrtModule.getInstance().refresh(),
+        },
+        [StreamPref.CRT_SCANLINES]: {
+            onChange: () => CrtModule.getInstance().refresh(),
+        },
+        [StreamPref.CRT_BLOOM]: {
+            onChange: () => CrtModule.getInstance().refresh(),
+        },
+        [StreamPref.CRT_GAMMA]: {
+            onChange: () => CrtModule.getInstance().refresh(),
+        },
+        [StreamPref.CRT_TEMPERATURE]: {
+            onChange: () => CrtModule.getInstance().refresh(),
+        },
+        [StreamPref.CRT_OVERSCAN]: {
+            onChange: () => CrtModule.getInstance().refresh(),
+        },
+        [StreamPref.CRT_PILL_ENABLED]: {
+            onChange: () => CrtModule.getInstance().refresh(),
+        },
+        [StreamPref.CRT_PILL_OPACITY]: {
+            onChange: () => CrtModule.getInstance().refresh(),
+        },
+        [StreamPref.CRT_PILL_SIZE]: {
+            onChange: () => CrtModule.getInstance().refresh(),
+        },
+        [StreamPref.CRT_PILL_X]: {
+            onChange: () => CrtModule.getInstance().refresh(),
+        },
+        [StreamPref.CRT_PILL_Y]: {
+            onChange: () => CrtModule.getInstance().refresh(),
+        },
+
         [StreamPref.AUDIO_VOLUME]: {
             onChange: () => {
                 const value = getStreamPref(StreamPref.AUDIO_VOLUME);

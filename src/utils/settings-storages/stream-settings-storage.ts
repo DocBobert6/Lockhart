@@ -1,5 +1,6 @@
 import { StreamPref, StorageKey, type PrefTypeMap } from "@/enums/pref-keys";
-import { DeviceVibrationMode, StreamPlayerType, StreamVideoProcessing, VideoPowerPreference, VideoRatio, VideoPosition, StreamStat, StreamStatPosition, StreamVideoProcessingMode } from "@/enums/pref-values";
+import { CrtAspect, CrtPreset, DeviceVibrationMode, StreamPlayerType, StreamVideoProcessing, VideoPowerPreference, VideoRatio, VideoPosition, StreamStat, StreamStatPosition, StreamVideoProcessingMode } from "@/enums/pref-values";
+import { CRT_PRESETS } from "@/modules/crt/crt-core";
 import { STATES } from "../global";
 import { KeyboardShortcutDefaultId } from "../local-db/keyboard-shortcuts-table";
 import { MkbMappingDefaultPresetId } from "../local-db/mkb-mapping-presets-table";
@@ -300,6 +301,149 @@ export class StreamSettingsStorage extends BaseSettingsStorage<StreamPref> {
                 suffix: '%',
                 ticks: 25,
             },
+        },
+
+        // CRT / Tube (Build 4). Slider defaults are the Trinitron
+        // preset; choosing a preset rewrites the sliders to that
+        // preset's values (SettingsManager), after which they are
+        // freely tweakable. CRT replaces Clarity boost while active.
+        [StreamPref.CRT_ASPECT]: {
+            requiredVariants: 'full',
+            label: t('crt-aspect'),
+            note: t('crt-clarity-note'),
+            default: CrtAspect.OFF,
+            options: {
+                [CrtAspect.OFF]: t('off'),
+                [CrtAspect['4:3']]: '4:3',
+                [CrtAspect['16:10']]: '16:10',
+            },
+        },
+        [StreamPref.CRT_BLEND]: {
+            requiredVariants: 'full',
+            label: t('crt-blend'),
+            note: t('crt-blend-note'),
+            default: 50,
+            min: 0,
+            max: 100,
+            params: {
+                steps: 5,
+                suffix: '%',
+                ticks: 25,
+            },
+        },
+        [StreamPref.CRT_PANORAMA]: {
+            requiredVariants: 'full',
+            label: t('crt-panorama'),
+            default: false,
+        },
+        [StreamPref.CRT_SHADER]: {
+            requiredVariants: 'full',
+            label: t('crt-shader'),
+            default: true,
+        },
+        [StreamPref.CRT_PRESET]: {
+            requiredVariants: 'full',
+            label: t('crt-preset'),
+            default: CrtPreset.TRINITRON,
+            options: {
+                [CrtPreset.TRINITRON]: t('crt-preset-trinitron'),
+                [CrtPreset.SHADOW_MASK]: t('crt-preset-shadow-mask'),
+                [CrtPreset.PC_MONITOR]: t('crt-preset-pc-monitor'),
+            },
+        },
+        [StreamPref.CRT_MASK]: {
+            requiredVariants: 'full',
+            label: t('crt-mask'),
+            default: CRT_PRESETS['trinitron'].mask,
+            min: 0,
+            max: 100,
+            params: { steps: 5, suffix: '%', ticks: 25 },
+        },
+        [StreamPref.CRT_CURVATURE]: {
+            requiredVariants: 'full',
+            label: t('crt-curvature'),
+            default: CRT_PRESETS['trinitron'].curvature,
+            min: 0,
+            max: 100,
+            params: { steps: 5, suffix: '%', ticks: 25 },
+        },
+        [StreamPref.CRT_SCANLINES]: {
+            requiredVariants: 'full',
+            label: t('crt-scanlines'),
+            default: CRT_PRESETS['trinitron'].scanlines,
+            min: 0,
+            max: 100,
+            params: { steps: 5, suffix: '%', ticks: 25 },
+        },
+        [StreamPref.CRT_BLOOM]: {
+            requiredVariants: 'full',
+            label: t('crt-bloom'),
+            default: CRT_PRESETS['trinitron'].bloom,
+            min: 0,
+            max: 100,
+            params: { steps: 5, suffix: '%', ticks: 25 },
+        },
+        [StreamPref.CRT_GAMMA]: {
+            requiredVariants: 'full',
+            label: t('crt-gamma'),
+            default: CRT_PRESETS['trinitron'].gamma,
+            min: 50,
+            max: 150,
+            params: { steps: 5, suffix: '%', ticks: 25 },
+        },
+        [StreamPref.CRT_TEMPERATURE]: {
+            requiredVariants: 'full',
+            label: t('crt-temperature'),
+            default: CRT_PRESETS['trinitron'].temperature,
+            min: 0,
+            max: 100,
+            params: { steps: 5, suffix: '%', ticks: 25 },
+        },
+        [StreamPref.CRT_OVERSCAN]: {
+            requiredVariants: 'full',
+            label: t('crt-overscan'),
+            default: CRT_PRESETS['trinitron'].overscan,
+            min: 0,
+            max: 100,
+            params: { steps: 5, suffix: '%', ticks: 25 },
+        },
+        [StreamPref.CRT_PILL_ENABLED]: {
+            requiredVariants: 'full',
+            label: t('crt-pill'),
+            note: t('crt-pill-note'),
+            default: true,
+        },
+        [StreamPref.CRT_PILL_OPACITY]: {
+            requiredVariants: 'full',
+            label: t('crt-pill-opacity'),
+            default: 85,
+            min: 20,
+            max: 100,
+            params: { steps: 5, suffix: '%', ticks: 20 },
+        },
+        [StreamPref.CRT_PILL_SIZE]: {
+            requiredVariants: 'full',
+            label: t('crt-pill-size'),
+            default: 100,
+            min: 50,
+            max: 200,
+            params: { steps: 10, suffix: '%', ticks: 25 },
+        },
+        // Pill centre, viewport fraction x1000. No settings row:
+        // set by dragging the pill itself.
+        [StreamPref.CRT_PILL_X]: {
+            requiredVariants: 'full',
+            default: 500,
+            min: 0,
+            max: 1000,
+            params: { hideSlider: true },
+        },
+        [StreamPref.CRT_PILL_Y]: {
+            requiredVariants: 'full',
+            default: 60,
+            min: 0,
+            max: 1000,
+            params: { hideSlider: true },
         },
 
         [StreamPref.AUDIO_VOLUME]: {

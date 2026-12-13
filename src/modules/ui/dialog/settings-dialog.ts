@@ -31,6 +31,7 @@ import { SettingsManager } from "@/modules/settings-manager";
 import { HapticsDriver } from "@/modules/haptics-driver";
 import { headerAttachStats } from "../header-attachment";
 import { HapticsEngine } from "@/modules/haptics-engine";
+import { applyCrtPreset } from "@/modules/crt/crt";
 
 
 type SettingTabSectionItem = Partial<{
@@ -51,7 +52,7 @@ type SettingTabSectionItem = Partial<{
 
 type SettingTabSection = {
     group: 'general' | 'server' | 'stream' | 'game-bar' | 'mkb' | 'touch-control' | 'loading-screen' | 'ui' | 'other' | 'advanced' | 'footer'
-        | 'audio' | 'video'
+        | 'audio' | 'video' | 'crt'
         | 'device' | 'controller' | 'mkb' | 'native-mkb'
         | 'stats';
     label?: string;
@@ -454,6 +455,41 @@ export class SettingsDialog extends NavigationDialog {
             StreamPref.VIDEO_SATURATION,
             StreamPref.VIDEO_CONTRAST,
             StreamPref.VIDEO_BRIGHTNESS,
+        ],
+    }, {
+        // CRT / Tube (Build 4): aspect box + shader v2 presets +
+        // shortcut pill. CRT replaces Clarity boost while active.
+        requiredVariants: 'full',
+        group: 'crt',
+        label: t('crt-tube'),
+        helpUrl: 'https://github.com/DocBobert6/Lockhart',
+        items: [
+            StreamPref.CRT_ASPECT,
+            StreamPref.CRT_BLEND,
+            StreamPref.CRT_PANORAMA,
+            StreamPref.CRT_SHADER,
+            {
+                pref: StreamPref.CRT_PRESET,
+                // Applying here covers changing preset while not
+                // playing (SettingsManager onChange only fires
+                // mid-stream); a programmatic game-settings switch
+                // does not fire 'input', so per-game slider tweaks
+                // are not overwritten.
+                onCreated: (setting: SettingTabSectionItem, $elm: HTMLElement) => {
+                    const $select = $elm.querySelector('select') ?? $elm;
+                    $select.addEventListener('input', () => applyCrtPreset());
+                },
+            },
+            StreamPref.CRT_MASK,
+            StreamPref.CRT_CURVATURE,
+            StreamPref.CRT_SCANLINES,
+            StreamPref.CRT_BLOOM,
+            StreamPref.CRT_GAMMA,
+            StreamPref.CRT_TEMPERATURE,
+            StreamPref.CRT_OVERSCAN,
+            StreamPref.CRT_PILL_ENABLED,
+            StreamPref.CRT_PILL_OPACITY,
+            StreamPref.CRT_PILL_SIZE,
         ],
     }];
 

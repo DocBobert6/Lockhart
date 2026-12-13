@@ -42,6 +42,7 @@ import { GhPagesUtils } from "./utils/gh-pages";
 import { DeviceVibrationManager } from "./modules/device-vibration-manager";
 import { HapticsDriver } from "./modules/haptics-driver";
 import { FreeSessionTimer } from "./modules/free-session-timer";
+import { CrtModule } from "./modules/crt/crt";
 import { BxEventBus } from "./utils/bx-event-bus";
 import { getGlobalPref, getStreamPref } from "./utils/pref-utils";
 import { SettingsManager } from "./modules/settings-manager";
@@ -278,6 +279,11 @@ BxEventBus.Stream.on('state.playing', payload => {
         // pre-roll ad break was actually seen.
         FreeSessionTimer.getInstance().onStreamPlaying();
 
+        // CRT / Tube (Build 4): aspect box + shader + shortcut
+        // pill. Starts even when CRT is off so the pill can turn
+        // it on mid-game (pill itself is toggleable in settings).
+        CrtModule.getInstance().start();
+
         // Setup screenshot
         const $video = payload.$video as HTMLVideoElement;
         ScreenshotManager.getInstance().updateCanvasSize($video.videoWidth, $video.videoHeight);
@@ -397,6 +403,8 @@ function unload() {
         HapticsDriver.getInstance().stop();
 
         FreeSessionTimer.getInstance().onStreamStopped();
+
+        CrtModule.getInstance().stop();
     }
 
     // Destroy StreamPlayer

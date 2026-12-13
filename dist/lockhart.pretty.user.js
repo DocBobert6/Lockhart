@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Lockhart
 // @namespace    https://github.com/DocBobert6
-// @version      0.1.0-build3.2
+// @version      0.1.0-build4
 // @description  Improve Xbox Cloud Gaming (xCloud) experience
 // @author       DocBobert6
 // @license      MIT
@@ -125,7 +125,24 @@ var ALL_PREFS = {
   "video.processing.mode",
   "video.ratio",
   "video.saturation",
-  "video.processing.sharpness"
+  "video.processing.sharpness",
+  "crt.aspect",
+  "crt.blend",
+  "crt.panorama",
+  "crt.shader",
+  "crt.preset",
+  "crt.mask",
+  "crt.curvature",
+  "crt.scanlines",
+  "crt.bloom",
+  "crt.gamma",
+  "crt.temperature",
+  "crt.overscan",
+  "crt.pill.enabled",
+  "crt.pill.opacity",
+  "crt.pill.size",
+  "crt.pill.x",
+  "crt.pill.y"
  ]
 };
 var SMART_TV_UNIQUE_ID = "FC4A1DA2-711C-4E9C-BC7F-047AF8A672EA", CHROMIUM_VERSION = "140.0.3485.54";
@@ -195,7 +212,7 @@ class UserAgent {
   });
  }
 }
-var SCRIPT_VERSION = "0.1.0-build3.2", SCRIPT_VARIANT = "full", AppInterface = window.AppInterface;
+var SCRIPT_VERSION = "0.1.0-build4", SCRIPT_VARIANT = "full", AppInterface = window.AppInterface;
 UserAgent.init();
 var userAgent = window.navigator.userAgent.toLowerCase(), isTv = userAgent.includes("smart-tv") || userAgent.includes("smarttv") || /\baft.*\b/.test(userAgent), isVr = window.navigator.userAgent.includes("VR") && window.navigator.userAgent.includes("OculusBrowser"), browserHasTouchSupport = "ontouchstart" in window || navigator.maxTouchPoints > 0, userAgentHasTouchSupport = !isTv && !isVr && browserHasTouchSupport, STATES = {
  supportedRegion: !0,
@@ -474,6 +491,28 @@ var SUPPORTED_LANGUAGES = {
  "controller-vibration": "Controller vibration",
  copy: "Copy",
  "create-shortcut": "Shortcut",
+ "crt-aspect": "CRT aspect ratio",
+ "crt-blend": "Crop ↔ squeeze",
+ "crt-blend-note": "Left crops the sides, right squeezes the picture. Pillarboxed games are always cropped exactly.",
+ "crt-bloom": "Bloom",
+ "crt-clarity-note": "CRT replaces Clarity boost while it is active — the two never run together.",
+ "crt-curvature": "Curvature",
+ "crt-gamma": "Gamma",
+ "crt-mask": "Mask strength",
+ "crt-overscan": "Overscan",
+ "crt-panorama": "Panorama (nonlinear squeeze)",
+ "crt-pill": "CRT shortcut pill",
+ "crt-pill-note": "Drag to move it, drag its corner to resize, tap for quick CRT controls.",
+ "crt-pill-opacity": "Pill opacity",
+ "crt-pill-size": "Pill size",
+ "crt-preset": "CRT preset",
+ "crt-preset-pc-monitor": "PC monitor",
+ "crt-preset-shadow-mask": "Shadow mask (older set)",
+ "crt-preset-trinitron": "Trinitron (2002 flat)",
+ "crt-scanlines": "Scanlines",
+ "crt-shader": "CRT shader",
+ "crt-temperature": "Colour temperature",
+ "crt-tube": "CRT / Tube",
  custom: "Custom",
  "custom-layout": "Custom (edited)",
  "deadzone-counterweight": "Deadzone counterweight",
@@ -1757,6 +1796,113 @@ class GlobalSettingsStorage extends BaseSettingsStorage {
   super("Lockhart", GlobalSettingsStorage.DEFINITIONS);
  }
 }
+var CRT_PRESETS = {
+ trinitron: {
+  id: "trinitron",
+  maskType: 0,
+  virtLines: 480,
+  softness: 0.35,
+  vignette: 0.22,
+  mask: 55,
+  curvature: 25,
+  scanlines: 55,
+  bloom: 35,
+  gamma: 100,
+  temperature: 50,
+  overscan: 30
+ },
+ "shadow-mask": {
+  id: "shadow-mask",
+  maskType: 1,
+  virtLines: 480,
+  softness: 0.65,
+  vignette: 0.34,
+  mask: 70,
+  curvature: 55,
+  scanlines: 65,
+  bloom: 45,
+  gamma: 105,
+  temperature: 42,
+  overscan: 45
+ },
+ "pc-monitor": {
+  id: "pc-monitor",
+  maskType: 2,
+  virtLines: 720,
+  softness: 0.15,
+  vignette: 0.12,
+  mask: 35,
+  curvature: 5,
+  scanlines: 25,
+  bloom: 15,
+  gamma: 95,
+  temperature: 62,
+  overscan: 0
+ }
+}, CRT_PRESET_IDS = Object.keys(CRT_PRESETS);
+function getCrtPreset(id) {
+ return CRT_PRESETS[id] ?? CRT_PRESETS.trinitron;
+}
+function crtTargetAspect(aspect) {
+ if (aspect === "4:3") return 1.3333333333333333;
+ if (aspect === "16:10") return 1.6;
+ return 0;
+}
+function crtBoxRect(viewW, viewH, aspect) {
+ let target = crtTargetAspect(aspect);
+ if (!target) return { left: 0, top: 0, width: viewW, height: viewH };
+ let width = viewH * target, height = viewH;
+ if (width > viewW) width = viewW, height = viewW / target;
+ return {
+  left: (viewW - width) / 2,
+  top: (viewH - height) / 2,
+  width,
+  height
+ };
+}
+function crtMapX(srcAspect, aspect, blend01, contentAspect) {
+ let target = crtTargetAspect(aspect);
+ if (!target || srcAspect <= 0) return [0.5, 0.5];
+ let blend = Math.max(0, Math.min(1, blend01));
+ if (contentAspect > 0.5 && contentAspect < srcAspect - 0.05) {
+  if (contentAspect <= target) return [0.5, contentAspect / srcAspect / 2];
+  return [0.5, Math.exp(Math.log(target) + (Math.log(contentAspect) - Math.log(target)) * blend) / srcAspect / 2];
+ }
+ return [0.5, Math.exp(Math.log(target) + (Math.log(srcAspect) - Math.log(target)) * blend) / srcAspect / 2];
+}
+function crtContentAspectFromBars(darkColumns, srcAspect) {
+ let n = darkColumns.length;
+ if (!n || srcAspect <= 0) return 0;
+ let maxBar = Math.floor(n * 0.42), left = 0;
+ while (left < maxBar && darkColumns[left])
+  left++;
+ let right = 0;
+ while (right < maxBar && darkColumns[n - 1 - right])
+  right++;
+ let minBar = Math.max(2, Math.floor(n * 0.04)), tolerance = Math.max(2, Math.floor(n * 0.04));
+ if (left > minBar && right > minBar && Math.abs(left - right) <= tolerance) return srcAspect * (1 - left / n - right / n);
+ return 0;
+}
+function crtCanvasSize(box, aspect, devicePixelRatio) {
+ let dpr = Math.min(Math.max(devicePixelRatio || 1, 1), 2), width = Math.max(2, Math.min(Math.round(box.width * dpr), 1280)), target = crtTargetAspect(aspect), height = target ? Math.max(2, Math.round(width / target)) : Math.max(2, Math.min(Math.round(box.height * dpr), 1280));
+ return { width, height };
+}
+var PILL_BASE_WIDTH = 64, PILL_BASE_HEIGHT = 34;
+function clampPill(state, viewW, viewH) {
+ let size = Math.max(50, Math.min(200, state.size)), opacity = Math.max(20, Math.min(100, state.opacity)), halfW = viewW > 0 ? PILL_BASE_WIDTH * size / 100 / 2 / viewW : 0, halfH = viewH > 0 ? PILL_BASE_HEIGHT * size / 100 / 2 / viewH : 0;
+ return {
+  x: Math.max(halfW, Math.min(1 - halfW, state.x)),
+  y: Math.max(halfH, Math.min(1 - halfH, state.y)),
+  size,
+  opacity
+ };
+}
+function isPillTap(dxPx, dyPx, durationMs) {
+ return Math.hypot(dxPx, dyPx) < 8 && durationMs < 400;
+}
+function pillSizeFromGrip(startSize, dxPx) {
+ return Math.max(50, Math.min(200, Math.round(startSize + dxPx * 0.6)));
+}
 class BaseLocalTable {
  tableName;
  constructor(tableName) {
@@ -2554,6 +2700,142 @@ class StreamSettingsStorage extends BaseSettingsStorage {
     suffix: "%",
     ticks: 25
    }
+  },
+  "crt.aspect": {
+   requiredVariants: "full",
+   label: t("crt-aspect"),
+   note: t("crt-clarity-note"),
+   default: "off",
+   options: {
+    off: t("off"),
+    "4:3": "4:3",
+    "16:10": "16:10"
+   }
+  },
+  "crt.blend": {
+   requiredVariants: "full",
+   label: t("crt-blend"),
+   note: t("crt-blend-note"),
+   default: 50,
+   min: 0,
+   max: 100,
+   params: {
+    steps: 5,
+    suffix: "%",
+    ticks: 25
+   }
+  },
+  "crt.panorama": {
+   requiredVariants: "full",
+   label: t("crt-panorama"),
+   default: !1
+  },
+  "crt.shader": {
+   requiredVariants: "full",
+   label: t("crt-shader"),
+   default: !0
+  },
+  "crt.preset": {
+   requiredVariants: "full",
+   label: t("crt-preset"),
+   default: "trinitron",
+   options: {
+    trinitron: t("crt-preset-trinitron"),
+    "shadow-mask": t("crt-preset-shadow-mask"),
+    "pc-monitor": t("crt-preset-pc-monitor")
+   }
+  },
+  "crt.mask": {
+   requiredVariants: "full",
+   label: t("crt-mask"),
+   default: CRT_PRESETS.trinitron.mask,
+   min: 0,
+   max: 100,
+   params: { steps: 5, suffix: "%", ticks: 25 }
+  },
+  "crt.curvature": {
+   requiredVariants: "full",
+   label: t("crt-curvature"),
+   default: CRT_PRESETS.trinitron.curvature,
+   min: 0,
+   max: 100,
+   params: { steps: 5, suffix: "%", ticks: 25 }
+  },
+  "crt.scanlines": {
+   requiredVariants: "full",
+   label: t("crt-scanlines"),
+   default: CRT_PRESETS.trinitron.scanlines,
+   min: 0,
+   max: 100,
+   params: { steps: 5, suffix: "%", ticks: 25 }
+  },
+  "crt.bloom": {
+   requiredVariants: "full",
+   label: t("crt-bloom"),
+   default: CRT_PRESETS.trinitron.bloom,
+   min: 0,
+   max: 100,
+   params: { steps: 5, suffix: "%", ticks: 25 }
+  },
+  "crt.gamma": {
+   requiredVariants: "full",
+   label: t("crt-gamma"),
+   default: CRT_PRESETS.trinitron.gamma,
+   min: 50,
+   max: 150,
+   params: { steps: 5, suffix: "%", ticks: 25 }
+  },
+  "crt.temperature": {
+   requiredVariants: "full",
+   label: t("crt-temperature"),
+   default: CRT_PRESETS.trinitron.temperature,
+   min: 0,
+   max: 100,
+   params: { steps: 5, suffix: "%", ticks: 25 }
+  },
+  "crt.overscan": {
+   requiredVariants: "full",
+   label: t("crt-overscan"),
+   default: CRT_PRESETS.trinitron.overscan,
+   min: 0,
+   max: 100,
+   params: { steps: 5, suffix: "%", ticks: 25 }
+  },
+  "crt.pill.enabled": {
+   requiredVariants: "full",
+   label: t("crt-pill"),
+   note: t("crt-pill-note"),
+   default: !0
+  },
+  "crt.pill.opacity": {
+   requiredVariants: "full",
+   label: t("crt-pill-opacity"),
+   default: 85,
+   min: 20,
+   max: 100,
+   params: { steps: 5, suffix: "%", ticks: 20 }
+  },
+  "crt.pill.size": {
+   requiredVariants: "full",
+   label: t("crt-pill-size"),
+   default: 100,
+   min: 50,
+   max: 200,
+   params: { steps: 10, suffix: "%", ticks: 25 }
+  },
+  "crt.pill.x": {
+   requiredVariants: "full",
+   default: 500,
+   min: 0,
+   max: 1000,
+   params: { hideSlider: !0 }
+  },
+  "crt.pill.y": {
+   requiredVariants: "full",
+   default: 60,
+   min: 0,
+   max: 1000,
+   params: { hideSlider: !0 }
   },
   "audio.volume": {
    label: t("volume"),
@@ -4439,6 +4721,422 @@ class XboxApi {
   return XboxApi.CACHED_TITLES[xboxTitleId] = title, title;
  }
 }
+var VERT = `
+attribute vec2 aPos;
+varying vec2 vUv;
+void main() {
+  vUv = aPos * 0.5 + 0.5;
+  gl_Position = vec4(aPos, 0.0, 1.0);
+}
+`, FRAG = `
+precision highp float;
+varying vec2 vUv;
+uniform sampler2D uTex;
+uniform vec2 uVirtSize;
+uniform vec2 uMapX;
+uniform float uTime;
+uniform float uEnabled;
+uniform float uPanorama;
+uniform float uMaskType;
+uniform float uMask;
+uniform float uCurvature;
+uniform float uScanlines;
+uniform float uBloom;
+uniform float uGamma;
+uniform float uTemperature;
+uniform float uOverscan;
+uniform float uSoftness;
+uniform float uVignette;
+vec3 fetchLin(vec2 uv) {
+  vec3 c = texture2D(uTex, clamp(uv, 0.001, 0.999)).rgb;
+  return pow(c, vec3(2.2));
+}
+float hash(vec2 p) {
+  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+void main() {
+  vec2 c = vUv * 2.0 - 1.0;
+  float curve = uCurvature * 0.045;
+  c *= vec2(1.0 + c.y * c.y * curve, 1.0 + c.x * c.x * curve * 1.4);
+  vec2 w = c * 0.5 + 0.5;
+  if (w.x < 0.0 || w.x > 1.0 || w.y < 0.0 || w.y > 1.0) {
+    gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);
+    return;
+  }
+  w = 0.5 + (w - 0.5) * (1.0 + uOverscan * 0.05);
+  float tx = w.x * 2.0 - 1.0;
+  if (uPanorama > 0.5) {
+    tx = mix(tx, sign(tx) * pow(abs(tx), 2.2), 0.35);
+  }
+  vec2 src = vec2(uMapX.x + tx * uMapX.y, w.y);
+  if (uEnabled < 0.5) {
+    gl_FragColor = vec4(texture2D(uTex, clamp(src, 0.001, 0.999)).rgb, 1.0);
+    return;
+  }
+  float dx = 1.0 / uVirtSize.x;
+  float soft = mix(0.15, 0.5, uSoftness);
+  vec3 col = fetchLin(src) * (1.0 - soft)
+      + fetchLin(src + vec2(dx, 0.0)) * soft * 0.5
+      + fetchLin(src - vec2(dx, 0.0)) * soft * 0.5;
+  float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
+  vec3 blur = fetchLin(src + vec2(dx * 3.0, 0.0))
+       + fetchLin(src - vec2(dx * 3.0, 0.0))
+       + fetchLin(src + vec2(0.0, 1.5 / uVirtSize.y))
+       + fetchLin(src - vec2(0.0, 1.5 / uVirtSize.y))
+       + fetchLin(src + vec2(dx * 6.0, 0.0))
+       + fetchLin(src - vec2(dx * 6.0, 0.0));
+  blur /= 6.0;
+  col += max(blur - 0.45, 0.0) * uBloom * 1.4;
+  float beam = src.y * uVirtSize.y;
+  float scanAmt = uScanlines * mix(0.75, 0.3, clamp(lum, 0.0, 1.0));
+  float scan = 1.0 - scanAmt * (0.5 - 0.5 * cos(beam * 6.2831853));
+  col *= scan;
+  float tri;
+  if (uMaskType < 0.5) {
+    tri = mod(gl_FragCoord.x, 3.0);
+  } else if (uMaskType < 1.5) {
+    tri = mod(gl_FragCoord.x + mod(floor(gl_FragCoord.y / 2.0), 2.0) * 1.5, 3.0);
+  } else {
+    tri = mod(gl_FragCoord.x + mod(floor(gl_FragCoord.y / 3.0), 2.0), 3.0);
+  }
+  vec3 mask = vec3(0.72);
+  if (tri < 1.0) { mask.r = 1.0; }
+  else if (tri < 2.0) { mask.g = 1.0; }
+  else { mask.b = 1.0; }
+  col *= mix(vec3(1.0), mask, uMask);
+  float temp = uTemperature * 2.0 - 1.0;
+  col *= vec3(1.0 - temp * 0.10, 1.0, 1.0 + temp * 0.14);
+  float g = dot(col, vec3(0.2126, 0.7152, 0.0722));
+  col = mix(vec3(g), col, 1.08) * 1.18;
+  float vig = 1.0 - uVignette * pow(length(vUv - 0.5) * 1.35, 2.4);
+  col *= vig;
+  col = pow(max(col, 0.0), vec3(uGamma));
+  col += (hash(gl_FragCoord.xy + fract(uTime)) - 0.5) * 0.012;
+  col *= 1.0 + 0.004 * sin(uTime * 376.99);
+  gl_FragColor = vec4(col, 1.0);
+}
+`;
+function readConfig() {
+ return {
+  aspect: getStreamPref("crt.aspect"),
+  blend: getStreamPref("crt.blend") / 100,
+  panorama: getStreamPref("crt.panorama"),
+  shader: getStreamPref("crt.shader"),
+  presetId: getStreamPref("crt.preset"),
+  mask: getStreamPref("crt.mask") / 100,
+  curvature: getStreamPref("crt.curvature") / 100,
+  scanlines: getStreamPref("crt.scanlines") / 100,
+  bloom: getStreamPref("crt.bloom") / 100,
+  gamma: getStreamPref("crt.gamma") / 100,
+  temperature: getStreamPref("crt.temperature") / 100,
+  overscan: getStreamPref("crt.overscan") / 100
+ };
+}
+function applyCrtPreset() {
+ let preset = getCrtPreset(getStreamPref("crt.preset"));
+ setStreamPref("crt.mask", preset.mask, "ui"), setStreamPref("crt.curvature", preset.curvature, "ui"), setStreamPref("crt.scanlines", preset.scanlines, "ui"), setStreamPref("crt.bloom", preset.bloom, "ui"), setStreamPref("crt.gamma", preset.gamma, "ui"), setStreamPref("crt.temperature", preset.temperature, "ui"), setStreamPref("crt.overscan", preset.overscan, "ui");
+}
+class CrtModule {
+ static instance;
+ static getInstance = () => CrtModule.instance ?? (CrtModule.instance = new CrtModule);
+ started = !1;
+ video = null;
+ canvas = null;
+ overlay = null;
+ gl = null;
+ prog = null;
+ tex = null;
+ uniforms = {};
+ renderer = "none";
+ glFails = 0;
+ origVideoStyle = null;
+ origCanvasStyle = null;
+ origDocBackground = null;
+ bars = { contentAspect: 0, stamp: 0 };
+ tiny = null;
+ attachTimer = null;
+ rafId = 0;
+ boundResize = () => this.layout();
+ pill = null;
+ panel = null;
+ panelOpen = !1;
+ constructor() {}
+ start() {
+  if (this.started) {
+   this.refresh();
+   return;
+  }
+  this.started = !0, window.addEventListener("resize", this.boundResize), this.attachTimer = window.setInterval(() => this.attach(), 1200), this.attach(), this.refreshPill(), BxLogger.info("CRT", "started");
+ }
+ stop() {
+  if (!this.started) return;
+  if (this.started = !1, window.removeEventListener("resize", this.boundResize), this.attachTimer !== null) clearInterval(this.attachTimer), this.attachTimer = null;
+  if (this.rafId) cancelAnimationFrame(this.rafId), this.rafId = 0;
+  this.restoreVideo(), this.hidePill(), this.video = null, BxLogger.info("CRT", "stopped");
+ }
+ refresh() {
+  if (!this.started) return;
+  if (this.glFails = 0, this.attach(), this.refreshPill(), this.panelOpen) this.renderPanel();
+ }
+ isActive(cfg) {
+  return cfg.aspect !== "off" || cfg.shader;
+ }
+ findVideo() {
+  let fromManager = STATES.currentStream.streamPlayerManager?.getPlayerElement(), videos = Array.from(document.querySelectorAll("video"));
+  if (fromManager && fromManager.tagName === "VIDEO" && fromManager.videoWidth > 0) return fromManager;
+  let best = null, bestScore = 0;
+  for (let v of videos) {
+   let rect = v.getBoundingClientRect(), score = (v.videoWidth || 0) * (v.videoHeight || 0) + rect.width * rect.height;
+   if (v.videoWidth > 0 && score > bestScore) bestScore = score, best = v;
+  }
+  return best;
+ }
+ attach() {
+  if (!this.started) return;
+  let v = this.findVideo();
+  if (v && v !== this.video) this.restoreVideo(), this.video = v, this.bars = { contentAspect: 0, stamp: 0 }, this.layout(), this.loop();
+  else if (v) this.layout();
+  else if (!this.isActive(readConfig())) this.restoreVideo();
+ }
+ ensureCanvas() {
+  if (this.canvas?.isConnected) return this.canvas;
+  let canvas = document.createElement("canvas");
+  return canvas.id = "lockhart-crt-canvas", canvas.style.cssText = "position:fixed;pointer-events:none;z-index:90;background:#000;", document.body.appendChild(canvas), this.canvas = canvas, this.gl = null, this.prog = null, this.tex = null, this.uniforms = {}, this.glFails = 0, canvas;
+ }
+ initGl() {
+  if (this.gl && this.prog) return !0;
+  let canvas = this.ensureCanvas();
+  try {
+   let gl = canvas.getContext("webgl", {
+    alpha: !1,
+    antialias: !1,
+    depth: !1,
+    stencil: !1,
+    powerPreference: "high-performance"
+   }) || canvas.getContext("experimental-webgl");
+   if (!gl) return !1;
+   let compile = (type, src) => {
+    let shader = gl.createShader(type);
+    if (gl.shaderSource(shader, src), gl.compileShader(shader), !gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader) || "shader compile failed");
+    return shader;
+   }, prog = gl.createProgram();
+   if (gl.attachShader(prog, compile(gl.VERTEX_SHADER, VERT)), gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FRAG)), gl.linkProgram(prog), !gl.getProgramParameter(prog, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(prog) || "program link failed");
+   gl.useProgram(prog);
+   let buf = gl.createBuffer();
+   gl.bindBuffer(gl.ARRAY_BUFFER, buf), gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+   let loc = gl.getAttribLocation(prog, "aPos");
+   gl.enableVertexAttribArray(loc), gl.vertexAttribPointer(loc, 2, gl.FLOAT, !1, 0, 0);
+   let tex = gl.createTexture();
+   return gl.bindTexture(gl.TEXTURE_2D, tex), gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE), gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE), gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR), gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR), this.gl = gl, this.prog = prog, this.tex = tex, this.uniforms = {}, !0;
+  } catch (e) {
+   return BxLogger.warning("CRT", "WebGL init failed, using overlay fallback", e), this.gl = null, this.prog = null, !1;
+  }
+ }
+ ensureOverlay() {
+  if (this.overlay?.isConnected) return this.overlay;
+  let overlay = document.createElement("div");
+  return overlay.id = "lockhart-crt-overlay", overlay.style.cssText = "position:fixed;pointer-events:none;z-index:91;background:repeating-linear-gradient(0deg, rgba(0,0,0,0.28) 0px, rgba(0,0,0,0.28) 1px, transparent 1px, transparent 3px),repeating-linear-gradient(90deg, rgba(255,0,0,0.06) 0px, rgba(0,255,0,0.06) 1px, rgba(0,0,255,0.06) 2px, transparent 3px),radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.35) 100%);", document.body.appendChild(overlay), this.overlay = overlay, overlay;
+ }
+ hideClarityCanvas() {
+  let canvas = STATES.currentStream.streamPlayerManager?.getCanvasPlayer()?.getCanvas();
+  if (canvas && this.origCanvasStyle === null) this.origCanvasStyle = canvas.style.cssText, canvas.style.visibility = "hidden";
+ }
+ restoreVideo() {
+  if (this.video && this.origVideoStyle !== null) this.video.style.cssText = this.origVideoStyle, this.origVideoStyle = null;
+  let canvas = STATES.currentStream.streamPlayerManager?.getCanvasPlayer()?.getCanvas();
+  if (canvas && this.origCanvasStyle !== null) canvas.style.cssText = this.origCanvasStyle, this.origCanvasStyle = null;
+  if (this.origDocBackground !== null) document.documentElement.style.background = this.origDocBackground, this.origDocBackground = null;
+  if (this.canvas) this.canvas.style.display = "none";
+  if (this.overlay) this.overlay.style.display = "none";
+  this.renderer = "none";
+ }
+ layout() {
+  if (!this.started || !this.video) return;
+  let cfg = readConfig();
+  if (!this.isActive(cfg)) {
+   this.restoreVideo();
+   return;
+  }
+  let box = crtBoxRect(window.innerWidth, window.innerHeight, cfg.aspect);
+  if (this.origDocBackground === null) this.origDocBackground = document.documentElement.style.background, document.documentElement.style.background = "#000";
+  if (this.origVideoStyle === null) this.origVideoStyle = this.video.style.cssText;
+  if (this.hideClarityCanvas(), this.glFails < 3 && this.initGl()) {
+   if (this.renderer = "webgl", this.overlay) this.overlay.style.display = "none";
+   let canvas = this.ensureCanvas();
+   canvas.style.display = "block", canvas.style.left = `${box.left}px`, canvas.style.top = `${box.top}px`, canvas.style.width = `${box.width}px`, canvas.style.height = `${box.height}px`;
+   let size = crtCanvasSize(box, cfg.aspect, window.devicePixelRatio || 1);
+   if (canvas.width !== size.width || canvas.height !== size.height) canvas.width = size.width, canvas.height = size.height;
+   this.video.style.opacity = "0.001";
+   return;
+  }
+  if (this.renderer = "overlay", this.canvas) this.canvas.style.display = "none";
+  let overlay = this.ensureOverlay();
+  overlay.style.display = cfg.shader ? "block" : "none", overlay.style.left = `${box.left}px`, overlay.style.top = `${box.top}px`, overlay.style.width = `${box.width}px`, overlay.style.height = `${box.height}px`;
+  let video = this.video;
+  video.style.position = "fixed", video.style.left = `${box.left}px`, video.style.top = `${box.top}px`, video.style.width = `${box.width}px`, video.style.height = `${box.height}px`, video.style.objectFit = "fill", video.style.opacity = "1", video.style.zIndex = "89";
+ }
+ detectBars() {
+  let now = performance.now();
+  if (now - this.bars.stamp < 900 || !this.video || this.video.readyState < 2) return;
+  this.bars.stamp = now;
+  try {
+   if (!this.tiny) this.tiny = document.createElement("canvas"), this.tiny.width = 96, this.tiny.height = 54;
+   let ctx = this.tiny.getContext("2d", { willReadFrequently: !0 });
+   ctx.drawImage(this.video, 0, 0, 96, 54);
+   let data = ctx.getImageData(0, 0, 96, 54).data, dark = [];
+   for (let x = 0;x < 96; x++) {
+    let sum = 0, count = 0;
+    for (let y = 4;y < 50; y += 3) {
+     let i = (y * 96 + x) * 4;
+     sum += data[i] + data[i + 1] + data[i + 2], count++;
+    }
+    dark.push(sum / count < 36);
+   }
+   let srcAspect = this.video.videoWidth / this.video.videoHeight;
+   this.bars.contentAspect = crtContentAspectFromBars(dark, srcAspect);
+  } catch {
+   this.bars.contentAspect = 0;
+  }
+ }
+ uniform(name) {
+  if (!(name in this.uniforms)) this.uniforms[name] = this.gl.getUniformLocation(this.prog, name);
+  return this.uniforms[name];
+ }
+ render() {
+  if (!this.started || !this.video) return;
+  let cfg = readConfig();
+  if (!this.isActive(cfg) || this.renderer !== "webgl" || !this.gl || !this.canvas) return;
+  if (this.video.readyState < 2 || !this.video.videoWidth) return;
+  this.detectBars();
+  let gl = this.gl;
+  try {
+   gl.viewport(0, 0, this.canvas.width, this.canvas.height), gl.bindTexture(gl.TEXTURE_2D, this.tex), gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, !0), gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.video);
+   let preset = getCrtPreset(cfg.presetId), target = crtTargetAspect(cfg.aspect) || this.video.videoWidth / this.video.videoHeight;
+   gl.uniform2f(this.uniform("uVirtSize"), Math.round(preset.virtLines * target), preset.virtLines);
+   let srcAspect = this.video.videoWidth / this.video.videoHeight, map = crtMapX(srcAspect, cfg.aspect, cfg.blend, this.bars.contentAspect);
+   gl.uniform2f(this.uniform("uMapX"), map[0], map[1]), gl.uniform1f(this.uniform("uTime"), performance.now() / 1000), gl.uniform1f(this.uniform("uEnabled"), cfg.shader ? 1 : 0), gl.uniform1f(this.uniform("uPanorama"), cfg.panorama ? 1 : 0), gl.uniform1f(this.uniform("uMaskType"), preset.maskType), gl.uniform1f(this.uniform("uMask"), cfg.mask * 0.85), gl.uniform1f(this.uniform("uCurvature"), cfg.curvature), gl.uniform1f(this.uniform("uScanlines"), cfg.scanlines), gl.uniform1f(this.uniform("uBloom"), cfg.bloom), gl.uniform1f(this.uniform("uGamma"), 1 / (2.2 * cfg.gamma)), gl.uniform1f(this.uniform("uTemperature"), cfg.temperature), gl.uniform1f(this.uniform("uOverscan"), cfg.overscan), gl.uniform1f(this.uniform("uSoftness"), preset.softness), gl.uniform1f(this.uniform("uVignette"), preset.vignette), gl.drawArrays(gl.TRIANGLES, 0, 3), this.glFails = 0;
+  } catch (e) {
+   if (this.glFails++, this.glFails >= 3) BxLogger.warning("CRT", "WebGL frame copy failed repeatedly, overlay fallback", e), this.layout();
+  }
+ }
+ loop() {
+  if (!this.started) return;
+  this.render();
+  let video = this.video;
+  if (video?.requestVideoFrameCallback) video.requestVideoFrameCallback(() => this.loop());
+  else this.rafId = requestAnimationFrame(() => this.loop());
+ }
+ pillState() {
+  return clampPill({
+   x: getStreamPref("crt.pill.x") / 1000,
+   y: getStreamPref("crt.pill.y") / 1000,
+   size: getStreamPref("crt.pill.size"),
+   opacity: getStreamPref("crt.pill.opacity")
+  }, window.innerWidth, window.innerHeight);
+ }
+ ensurePill() {
+  if (this.pill?.isConnected) return this.pill;
+  let pill = document.createElement("div");
+  pill.id = "lockhart-crt-pill", pill.textContent = "CRT", pill.style.cssText = "position:fixed;z-index:990;touch-action:none;display:flex;align-items:center;justify-content:center;background:rgba(16,20,24,.72);color:#fff;font:700 13px sans-serif;border:2px solid rgba(255,255,255,.55);border-radius:999px;user-select:none;-webkit-user-select:none;cursor:pointer;";
+  let grip = document.createElement("div");
+  return grip.id = "lockhart-crt-pill-grip", grip.style.cssText = "position:absolute;right:-6px;bottom:-6px;width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.35);border:2px solid rgba(255,255,255,.7);touch-action:none;cursor:nwse-resize;", pill.appendChild(grip), document.body.appendChild(pill), this.pill = pill, this.bindPillDrag(pill, grip), pill;
+ }
+ bindPillDrag(pill, grip) {
+  pill.addEventListener("pointerdown", (e) => {
+   if (e.target === grip) return;
+   e.preventDefault();
+   try {
+    pill.setPointerCapture(e.pointerId);
+   } catch {}
+   let { clientX: startX, clientY: startY } = e, start = this.pillState(), downAt = performance.now(), last = start, move = (ev) => {
+    last = clampPill({
+     ...start,
+     x: start.x + (ev.clientX - startX) / window.innerWidth,
+     y: start.y + (ev.clientY - startY) / window.innerHeight
+    }, window.innerWidth, window.innerHeight), this.positionPill(last);
+   }, up = (ev) => {
+    if (pill.removeEventListener("pointermove", move), pill.removeEventListener("pointerup", up), pill.removeEventListener("pointercancel", up), isPillTap(ev.clientX - startX, ev.clientY - startY, performance.now() - downAt)) this.togglePanel();
+    else if (setStreamPref("crt.pill.x", Math.round(last.x * 1000), "direct"), setStreamPref("crt.pill.y", Math.round(last.y * 1000), "direct"), this.panelOpen) this.renderPanel();
+   };
+   pill.addEventListener("pointermove", move), pill.addEventListener("pointerup", up), pill.addEventListener("pointercancel", up);
+  }), grip.addEventListener("pointerdown", (e) => {
+   e.preventDefault(), e.stopPropagation();
+   try {
+    grip.setPointerCapture(e.pointerId);
+   } catch {}
+   let startX = e.clientX, startSize = this.pillState().size, move = (ev) => {
+    let state = { ...this.pillState(), size: pillSizeFromGrip(startSize, ev.clientX - startX) };
+    this.positionPill(clampPill(state, window.innerWidth, window.innerHeight));
+   }, up = (ev) => {
+    grip.removeEventListener("pointermove", move), grip.removeEventListener("pointerup", up), grip.removeEventListener("pointercancel", up), setStreamPref("crt.pill.size", pillSizeFromGrip(startSize, ev.clientX - startX), "direct"), this.refreshPill();
+   };
+   grip.addEventListener("pointermove", move), grip.addEventListener("pointerup", up), grip.addEventListener("pointercancel", up);
+  });
+ }
+ positionPill(state) {
+  if (!this.pill) return;
+  let width = PILL_BASE_WIDTH * state.size / 100, height = PILL_BASE_HEIGHT * state.size / 100;
+  this.pill.style.width = `${width}px`, this.pill.style.height = `${height}px`, this.pill.style.left = `${state.x * window.innerWidth - width / 2}px`, this.pill.style.top = `${state.y * window.innerHeight - height / 2}px`, this.pill.style.opacity = `${state.opacity / 100}`, this.pill.style.fontSize = `${Math.round(13 * state.size / 100)}px`;
+ }
+ refreshPill() {
+  if (!this.started || !getStreamPref("crt.pill.enabled")) {
+   this.hidePill();
+   return;
+  }
+  let pill = this.ensurePill();
+  pill.style.display = "flex", this.positionPill(this.pillState());
+ }
+ hidePill() {
+  if (this.pill) this.pill.style.display = "none";
+  if (this.panelOpen = !1, this.panel) this.panel.style.display = "none";
+ }
+ togglePanel() {
+  if (this.panelOpen = !this.panelOpen, this.panelOpen) this.renderPanel();
+  else if (this.panel) this.panel.style.display = "none";
+ }
+ renderPanel() {
+  if (!this.panel?.isConnected) {
+   let panel = document.createElement("div");
+   panel.id = "lockhart-crt-panel", panel.style.cssText = "position:fixed;z-index:995;min-width:230px;background:rgba(14,18,22,.94);color:#fff;font:14px sans-serif;border:1px solid rgba(255,255,255,.35);border-radius:12px;padding:10px;user-select:none;-webkit-user-select:none;", document.body.appendChild(panel), this.panel = panel;
+  }
+  let panel = this.panel, cfg = readConfig();
+  panel.innerHTML = "";
+  let title = document.createElement("div");
+  title.textContent = t("crt-tube"), title.style.cssText = "font-weight:700;margin-bottom:8px;", panel.appendChild(title);
+  let row = (label, buttons) => {
+   let wrap = document.createElement("div");
+   wrap.style.cssText = "display:flex;align-items:center;gap:6px;margin:6px 0;flex-wrap:wrap;";
+   let caption = document.createElement("span");
+   caption.textContent = label, caption.style.cssText = "min-width:64px;opacity:.8;", wrap.appendChild(caption);
+   for (let b of buttons) {
+    let btn = document.createElement("button");
+    btn.textContent = b.text, btn.style.cssText = "padding:6px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.5);" + (b.active ? "background:#107c10;color:#fff;" : "background:transparent;color:#fff;"), btn.addEventListener("click", () => {
+     b.onClick(), this.refresh();
+    }), wrap.appendChild(btn);
+   }
+   panel.appendChild(wrap);
+  };
+  row(t("crt-aspect"), ["off", "4:3", "16:10"].map((aspect) => ({
+   text: aspect === "off" ? t("off") : aspect,
+   active: cfg.aspect === aspect,
+   onClick: () => setStreamPref("crt.aspect", aspect, "ui")
+  }))), row(t("crt-preset"), [
+   { text: "Trinitron", active: cfg.presetId === "trinitron", onClick: () => setStreamPref("crt.preset", "trinitron", "ui") },
+   { text: "Shadow", active: cfg.presetId === "shadow-mask", onClick: () => setStreamPref("crt.preset", "shadow-mask", "ui") },
+   { text: "Monitor", active: cfg.presetId === "pc-monitor", onClick: () => setStreamPref("crt.preset", "pc-monitor", "ui") }
+  ]), row(t("crt-shader"), [
+   { text: t("on"), active: cfg.shader, onClick: () => setStreamPref("crt.shader", !0, "ui") },
+   { text: t("off"), active: !cfg.shader, onClick: () => setStreamPref("crt.shader", !1, "ui") }
+  ]);
+  let close = document.createElement("button");
+  close.textContent = t("close"), close.style.cssText = "margin-top:8px;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.5);background:transparent;color:#fff;", close.addEventListener("click", () => this.togglePanel()), panel.appendChild(close);
+  let state = this.pillState();
+  panel.style.display = "block";
+  let panelW = panel.offsetWidth || 250, panelH = panel.offsetHeight || 190, left = Math.max(8, Math.min(window.innerWidth - panelW - 8, state.x * window.innerWidth - panelW / 2)), top = state.y * window.innerHeight + 28;
+  if (top + panelH > window.innerHeight - 8) top = Math.max(8, state.y * window.innerHeight - panelH - 28);
+  panel.style.left = `${left}px`, panel.style.top = `${top}px`;
+ }
+}
 class SettingsManager {
  static instance;
  static getInstance = () => SettingsManager.instance ?? (SettingsManager.instance = new SettingsManager);
@@ -4516,6 +5214,61 @@ class SettingsManager {
   },
   "video.position": {
    onChange: updateVideoPlayer
+  },
+  "crt.aspect": {
+   onChange: () => CrtModule.getInstance().refresh(),
+   onChangeUi: onChangeVideoPlayerType
+  },
+  "crt.blend": {
+   onChange: () => CrtModule.getInstance().refresh()
+  },
+  "crt.panorama": {
+   onChange: () => CrtModule.getInstance().refresh()
+  },
+  "crt.shader": {
+   onChange: () => CrtModule.getInstance().refresh(),
+   onChangeUi: onChangeVideoPlayerType
+  },
+  "crt.preset": {
+   onChange: () => {
+    applyCrtPreset(), CrtModule.getInstance().refresh();
+   }
+  },
+  "crt.mask": {
+   onChange: () => CrtModule.getInstance().refresh()
+  },
+  "crt.curvature": {
+   onChange: () => CrtModule.getInstance().refresh()
+  },
+  "crt.scanlines": {
+   onChange: () => CrtModule.getInstance().refresh()
+  },
+  "crt.bloom": {
+   onChange: () => CrtModule.getInstance().refresh()
+  },
+  "crt.gamma": {
+   onChange: () => CrtModule.getInstance().refresh()
+  },
+  "crt.temperature": {
+   onChange: () => CrtModule.getInstance().refresh()
+  },
+  "crt.overscan": {
+   onChange: () => CrtModule.getInstance().refresh()
+  },
+  "crt.pill.enabled": {
+   onChange: () => CrtModule.getInstance().refresh()
+  },
+  "crt.pill.opacity": {
+   onChange: () => CrtModule.getInstance().refresh()
+  },
+  "crt.pill.size": {
+   onChange: () => CrtModule.getInstance().refresh()
+  },
+  "crt.pill.x": {
+   onChange: () => CrtModule.getInstance().refresh()
+  },
+  "crt.pill.y": {
+   onChange: () => CrtModule.getInstance().refresh()
   },
   "audio.volume": {
    onChange: () => {
@@ -4647,6 +5400,7 @@ function onChangeVideoPlayerType() {
  if (playerType === "default") {
   if ($videoProcessing.value = "usm", setStreamPref("video.processing", "usm", "direct"), $optCas && ($optCas.disabled = !0), UserAgent.isSafari()) isDisabled = !0;
  } else $optCas && ($optCas.disabled = !1);
+ if (getStreamPref("crt.aspect") !== "off" || getStreamPref("crt.shader")) isDisabled = !0;
  $videoProcessing.disabled = isDisabled, $videoSharpness.dataset.disabled = isDisabled.toString(), $videoProcessingMode.closest(".bx-settings-row").classList.toggle("bx-gone", !(playerType === "webgl2" && processing === "cas")), $videoPowerPreference.closest(".bx-settings-row").classList.toggle("bx-gone", playerType !== "webgl2"), $videoMaxFps.closest(".bx-settings-row").classList.toggle("bx-gone", playerType === "default");
 }
 function limitVideoPlayerFps(targetFps) {
@@ -8006,6 +8760,33 @@ class SettingsDialog extends NavigationDialog {
    "video.saturation",
    "video.contrast",
    "video.brightness"
+  ]
+ }, {
+  requiredVariants: "full",
+  group: "crt",
+  label: t("crt-tube"),
+  helpUrl: "https://github.com/DocBobert6/Lockhart",
+  items: [
+   "crt.aspect",
+   "crt.blend",
+   "crt.panorama",
+   "crt.shader",
+   {
+    pref: "crt.preset",
+    onCreated: (setting, $elm) => {
+     ($elm.querySelector("select") ?? $elm).addEventListener("input", () => applyCrtPreset());
+    }
+   },
+   "crt.mask",
+   "crt.curvature",
+   "crt.scanlines",
+   "crt.bloom",
+   "crt.gamma",
+   "crt.temperature",
+   "crt.overscan",
+   "crt.pill.enabled",
+   "crt.pill.opacity",
+   "crt.pill.size"
   ]
  }];
  TAB_CONTROLLER_ITEMS = [
@@ -11539,7 +12320,7 @@ BxEventBus.Stream.on("state.playing", (payload) => {
  {
   let gameBar = GameBar.getInstance();
   if (gameBar) gameBar.reset(), gameBar.enable(), gameBar.showBar();
-  KeyboardShortcutHandler.getInstance().start(), HapticsDriver.getInstance().start(), FreeSessionTimer.getInstance().onStreamPlaying();
+  KeyboardShortcutHandler.getInstance().start(), HapticsDriver.getInstance().start(), FreeSessionTimer.getInstance().onStreamPlaying(), CrtModule.getInstance().start();
   let $video = payload.$video;
   if (ScreenshotManager.getInstance().updateCanvasSize($video.videoWidth, $video.videoHeight), getStreamPref("localCoOp.enabled")) BxExposed.toggleLocalCoOp(!0), Toast.show(t("local-co-op"), t("enabled"));
  }
@@ -11589,7 +12370,7 @@ BxEventBus.Stream.on("dataChannelCreated", (payload) => {
 });
 function unload() {
  if (!STATES.isPlaying) return;
- BxLogger.warning("Unloading"), KeyboardShortcutHandler.getInstance().stop(), EmulatedMkbHandler.getInstance()?.destroy(), NativeMkbHandler.getInstance()?.destroy(), DeviceVibrationManager.getInstance()?.reset(), HapticsDriver.getInstance().stop(), FreeSessionTimer.getInstance().onStreamStopped(), STATES.currentStream.streamPlayerManager?.destroy(), STATES.isPlaying = !1, STATES.currentStream = {}, window.BX_EXPOSED.shouldShowSensorControls = !1, window.BX_EXPOSED.stopTakRendering = !1, NavigationDialogManager.getInstance().hide(), StreamStats.getInstance().destroy(), StreamBadges.getInstance().destroy(), MouseCursorHider.getInstance()?.stop(), TouchController.reset(), GameBar.getInstance()?.disable(), BxEventBus.Stream.emit("xboxTitleId.changed", { id: -1 });
+ BxLogger.warning("Unloading"), KeyboardShortcutHandler.getInstance().stop(), EmulatedMkbHandler.getInstance()?.destroy(), NativeMkbHandler.getInstance()?.destroy(), DeviceVibrationManager.getInstance()?.reset(), HapticsDriver.getInstance().stop(), FreeSessionTimer.getInstance().onStreamStopped(), CrtModule.getInstance().stop(), STATES.currentStream.streamPlayerManager?.destroy(), STATES.isPlaying = !1, STATES.currentStream = {}, window.BX_EXPOSED.shouldShowSensorControls = !1, window.BX_EXPOSED.stopTakRendering = !1, NavigationDialogManager.getInstance().hide(), StreamStats.getInstance().destroy(), StreamBadges.getInstance().destroy(), MouseCursorHider.getInstance()?.stop(), TouchController.reset(), GameBar.getInstance()?.disable(), BxEventBus.Stream.emit("xboxTitleId.changed", { id: -1 });
 }
 BxEventBus.Stream.on("state.stopped", unload);
 window.addEventListener("pagehide", (e) => {

@@ -38,6 +38,15 @@ export function onChangeVideoPlayerType() {
         $optCas && ($optCas.disabled = false);
     }
 
+    // CRT / Tube (Build 4) replaces Clarity boost while active:
+    // the two never run together, so the clarity rows disable
+    // whenever CRT aspect or shader is on.
+    const crtActive = getStreamPref(StreamPref.CRT_ASPECT) !== 'off'
+        || getStreamPref(StreamPref.CRT_SHADER);
+    if (crtActive) {
+        isDisabled = true;
+    }
+
     $videoProcessing.disabled = isDisabled;
     $videoSharpness.dataset.disabled = isDisabled.toString();
 

@@ -137,6 +137,18 @@ export const enum StreamVideoProcessingMode {
     PERFORMANCE = 'performance',
 }
 
+export const enum CrtAspect {
+    OFF = 'off',
+    '4:3' = '4:3',
+    '16:10' = '16:10',
+}
+
+export const enum CrtPreset {
+    TRINITRON = 'trinitron',
+    SHADOW_MASK = 'shadow-mask',
+    PC_MONITOR = 'pc-monitor',
+}
+
 export const enum BlockFeature {
     CHAT = 'chat',
     FRIENDS = 'friends',
